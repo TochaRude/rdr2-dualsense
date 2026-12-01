@@ -146,6 +146,29 @@ std::string Surfaces::label_for(const std::string& name) {
     return "ground";    // dirt, soil, clay, ash, coal, roads, carpet, cloth, default...
 }
 
+std::string Surfaces::detail_for(const std::string& name) {
+    auto t = tokens(name);
+    if (t.empty() || t[0].empty()) return "ground";
+    auto has = [&](const char* w) { return std::find(t.begin(), t.end(), w) != t.end(); };
+    if ((t[0] == "mud" || t[0] == "marsh") && has("deep")) return "mud_deep";
+    if ((t[0] == "mud" || t[0] == "clay") && has("hard")) return "clay_hard";
+    if (t[0] == "leaves") return "leaves_dry";
+    if (t[0] == "pine" || (t[0] == "tree" && has("pine"))) return "pine_needles";
+    if (t[0] == "grass" && (has("dead") || has("short"))) return "grass_dry";
+    if (t[0] == "gravel") {
+        if (has("small") || has("fine")) return "gravel_fine";
+        if (has("dirt") || has("grass")) return "gravel_mixed";
+    }
+    if (t[0] == "dirt") {
+        if (has("track") || has("road") || has("trail")) return "dirt_track";
+        if (has("grass")) return "dirt_grass";
+    }
+    if ((t[0] == "wood" && (has("roof") || has("hollow"))) || (t[0] == "roof" && !has("tile")))
+        return "wood_hollow";
+    if (t[0] == "wood" && has("solid")) return "wood_solid";
+    return label_for(name);
+}
+
 const std::vector<std::string>& Surfaces::labels() {
     static const std::vector<std::string> l = {"ground", "grass", "mud", "stone", "gravel", "wood", "snow", "sand", "water"};
     return l;
@@ -257,6 +280,17 @@ std::string Surfaces::classify(uint32_t m, bool indoors, float submerged, float 
     if (!label.empty()) return label;
     if (indoors) return "wood";              // RDR2 interiors: almost always floorboards
     return "ground";
+}
+
+std::string Surfaces::classify_detail(uint32_t m, bool indoors, float submerged, float snow) {
+    if (submerged > 0.05f) return "water";
+    auto it = taught_.find(m);
+    if (it != taught_.end()) return it->second;
+    std::string base = classify(m, indoors, submerged, snow);
+    if (!m || (!indoors && snow > 0.3f && base == "snow")) return base;
+    std::string name = name_of(m);
+    if (name.empty() || name.rfind("default_", 0) == 0 || name.rfind("generic_", 0) == 0) return base;
+    return detail_for(name);
 }
 
 std::string Surfaces::teach(uint32_t m, const std::string& current) {

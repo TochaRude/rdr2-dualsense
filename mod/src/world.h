@@ -29,11 +29,17 @@ struct GameSnapshot {
     bool dead_eye = false;
     bool eagle_eye = false;
     int health_core = 100, stamina_core = 100;   // health_core: real health in % (100 when fortified)
+    float stamina_norm = 1.0f;
     float grit = 0, weapon_dirt = 0, kick_mult = 1, tremor = 0;
     bool can_quickdraw = false;
     bool on_mount = false;
     float mount_speed = 0, mount_pitch = 0, mount_agitation = 0;
     int mount_stamina = 100;
+    float mount_stamina_norm = 1.0f;
+    bool on_fire = false;
+    bool grappling = false;
+    int grapple_state = 0;
+    bool hogtying = false;
     std::string horse_surface = "ground";
     bool hoof_bones = false;       // the horse's leg bones were found
     float hoof_rate = 0;           // real hoof contacts per second over the last 1.5 s
@@ -98,6 +104,7 @@ public:
     std::map<int, bool> bush_hit_;
     std::string weather_set_;            // testing: the SetWeather last applied
     int damaged_me_by_ = 0;               // the game's last damage event on Arthur: by whom, when
+    uint32_t damaged_me_weapon_ = 0, damaged_me_ammo_ = 0;
     double damaged_me_t_ = -10;
     std::map<int, double> hit_by_me_t_;   // people Arthur damaged in the last second (their damage events)
     bool storm_ = false;                  // testing: SetWeather=storm runs
@@ -105,6 +112,9 @@ public:
     int storm_reapplied_ = 0;
     bool explosion_on_ = false;           // an explosion within 150 m right now
     double explosion_t_ = -10;
+    double last_ev_explosion_t_ = -10;
+    float last_ev_exp_x_ = 0, last_ev_exp_y_ = 0, last_ev_exp_z_ = 0;
+    double last_prompt_t_ = -10;
     std::string foot_surface_ = "-";
     bool last_ready_ = true;
     int fish_log_state_ = -1;
@@ -127,7 +137,7 @@ public:
     double life_poll_t_ = 0, last_apply_t_ = 0, last_interact_t_ = 0, care_until_ = 0, care_start_ = 0, skin_until_ = 0;
     bool smoking_ = false, drinking_ = false, eating_ = false, bathing_ = false;
     uint32_t last_item_ = 0;
-    bool was_on_mount_ = false, was_in_wagon_ = false, mount_seen_ = false;
+    bool was_on_mount_ = false, was_in_wagon_ = false, was_in_boat_ = false, was_in_train_ = false, mount_seen_ = false;
     double pluck_t_ = -10;
     std::string care_;
     double ready_change_t_ = 0;
@@ -138,6 +148,47 @@ public:
     void notify_shot(double now);
     static bool allow_gyro_pitch(double now, double mute_until, float pitch) {
         return now >= mute_until && std::fabs(pitch) > 1e-3f;
+    }
+    static float landing_strength(double air_time, float peak_fall_vz, bool horse) {
+        const float time_term = clampv(float(air_time) / (horse ? 1.0f : 1.2f), 0.0f, 1.0f);
+        const float vel_term = clampv(peak_fall_vz / (horse ? 11.0f : 12.0f), 0.0f, 1.0f);
+        const float lo = horse ? 0.35f : 0.25f;
+        return clampv(std::max(time_term, vel_term), lo, 1.0f);
+    }
+    static std::string classify_damage_cause(bool has_attacker, bool attacker_human, float attacker_dist,
+                                             uint32_t weapon_hash, uint32_t weapon_group,
+                                             bool on_fire, bool underwater, bool falling_or_ragdoll) {
+        static const uint32_t kUnarmed = joaat("WEAPON_UNARMED");
+        static const uint32_t kFire = joaat("WEAPON_FIRE"), kMolotov = joaat("WEAPON_THROWN_MOLOTOV"),
+                              kFireBottle = joaat("WEAPON_THROWN_FIRE_BOTTLE"), kPoison = joaat("WEAPON_POISON"),
+                              kPoisonKnife = joaat("WEAPON_THROWN_POISON_THROWING_KNIFE"),
+                              kDrown = joaat("WEAPON_DROWNING"), kDrownVeh = joaat("WEAPON_DROWNING_IN_VEHICLE"),
+                              kFall = joaat("WEAPON_FALL");
+        static const uint32_t kGroupUnarmed = joaat("GROUP_UNARMED"), kGroupMelee = joaat("GROUP_MELEE"),
+                              kGroupPistol = joaat("GROUP_PISTOL"), kGroupRevolver = joaat("GROUP_REVOLVER"),
+                              kGroupRifle = joaat("GROUP_RIFLE"), kGroupRepeater = joaat("GROUP_REPEATER"),
+                              kGroupShotgun = joaat("GROUP_SHOTGUN"), kGroupSniper = joaat("GROUP_SNIPER");
+        if (weapon_hash == kFire || weapon_hash == kMolotov || weapon_hash == kFireBottle || (on_fire && !has_attacker))
+            return "fire";
+        if (weapon_hash == kDrown || weapon_hash == kDrownVeh || (underwater && !has_attacker))
+            return "drown";
+        if (weapon_hash == kPoison || weapon_hash == kPoisonKnife)
+            return "poison";
+        if (weapon_hash == kFall)
+            return "fall";
+        if (has_attacker) {
+            if (!attacker_human) return "animal";
+            if (weapon_group == kGroupUnarmed || weapon_group == kGroupMelee || weapon_hash == kUnarmed)
+                return "melee";
+            if (weapon_group == kGroupPistol || weapon_group == kGroupRevolver || weapon_group == kGroupRifle ||
+                weapon_group == kGroupRepeater || weapon_group == kGroupShotgun || weapon_group == kGroupSniper)
+                return "bullet";
+            return attacker_dist < 2.2f ? "melee" : "bullet";
+        }
+        if (on_fire) return "fire";
+        if (underwater) return "drown";
+        if (falling_or_ragdoll) return "fall";
+        return "other";
     }
     void request_greet() { greet_requested_ = true; }   // any thread (voice recognizer)
     enum HorseCommand { HorseNone, HorseCalm, HorseStop, HorseSpur };
@@ -159,7 +210,7 @@ private:
     float pan_to(float x, float y, float cam_heading, float px, float py) const;
     void steps(int ped, Limb* limbs, int n, float body_speed, double now, bool horse, std::vector<WorldEvent>& ev);
     bool limb_height(Limb& L, float x, float y, float z, float dt, float& h, float& raw_gz, uint32_t* mat_out = nullptr);
-    std::string classify_surface(uint32_t mat, int ped);
+    std::string classify_surface(uint32_t mat, int ped, bool detail = true);
     static bool touchdown(Limb& L, float h, float dt, float rise_min, float stop, float margin, float swing_max);
     void record_swim(int ped, const char* mode, const int* bones, int n, float speed, double now);
     // swimming: a stroke is a hand / foot / leg that reached forward and starts pulling back (World::strokes)
@@ -186,7 +237,7 @@ private:
     std::ofstream limb_csv_;
     long limb_lines_ = 0;
     void bind_limbs(int ped, Limb* limbs, int n, const char* const* names, int names_n);
-    std::string surface_at(float x, float y, float z, int ped, uint32_t* mat_out = nullptr);
+    std::string surface_at(float x, float y, float z, int ped, uint32_t* mat_out = nullptr, bool detail = true);
 
     std::mutex mu_;
     GameSnapshot snap_;
@@ -223,9 +274,10 @@ private:
     int hoof_count_ = 0;
     std::deque<double> hoof_times_;
     double last_tick_ = 0, air_time_ = 0, horse_air_time_ = 0;
+    float air_peak_vz_ = 0, horse_air_peak_vz_ = 0;
     int last_me_ = 0;
     bool was_loading_ = false;
-    bool was_climbing_ = false, was_door_ = false;
+    bool was_climbing_ = false, was_vaulting_ = false, was_door_ = false;
     float step_strength_ = 1;
     float last_step_t_ = 0;
     // teaching note

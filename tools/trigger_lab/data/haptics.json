@@ -745,5 +745,197 @@
     {"type": "noise", "lo": 55, "hi": 210, "attack_ms": 10, "decay_ms": 85, "amp": 0.65},
     {"type": "tone", "hz": 46, "to_hz": 34, "attack_ms": 8, "decay_ms": 70, "amp": 0.55},
     {"type": "click", "hz": 250, "cycles": 1, "delay_ms": 22, "amp": 0.35}
+  ]},
+  "vault_hop": {"_doc": "vaulter's hand plant and light kick-over across a fence or low wall", "gain": 1.0, "variants": 2, "layers": [
+    {"type": "tone", "hz": 72, "to_hz": 48, "attack_ms": 2, "decay_ms": 38, "amp": 0.6},
+    {"type": "click", "hz": 240, "cycles": 1, "delay_ms": 30, "amp": 0.45}
+  ]},
+  "hit_fire": {"_doc": "sudden scorching flame burst on contact", "gain": 1.0, "variants": 3, "layers": [
+    {"type": "noise", "lo": 95, "hi": 340, "attack_ms": 4, "decay_ms": 110, "amp": 0.75},
+    {"type": "tone", "hz": 70, "to_hz": 44, "attack_ms": 3, "decay_ms": 80, "amp": 0.65}
+  ]},
+  "hit_drown": {"_doc": "heavy underwater chest pressure and suffocation pulse", "gain": 1.0, "variants": 2, "layers": [
+    {"type": "tone", "hz": 38, "to_hz": 26, "attack_ms": 45, "decay_ms": 180, "amp": 0.85},
+    {"type": "noise", "lo": 30, "hi": 85, "attack_ms": 35, "decay_ms": 140, "amp": 0.4}
+  ]},
+  "hit_poison": {"_doc": "uneasy, dull toxic tremor pulse", "gain": 0.9, "variants": 2, "layers": [
+    {"type": "tone", "hz": 48, "to_hz": 32, "attack_ms": 25, "decay_ms": 130, "amp": 0.65},
+    {"type": "noise", "lo": 45, "hi": 130, "attack_ms": 20, "decay_ms": 110, "amp": 0.35}
+  ]},
+  "hit_other": {"_doc": "neutral physical impact when damage cause is unclassified", "gain": 1.0, "variants": 2, "layers": [
+    {"type": "tone", "hz": 62, "to_hz": 38, "attack_ms": 2, "decay_ms": 65, "amp": 0.75},
+    {"type": "noise", "lo": 50, "hi": 160, "attack_ms": 2, "decay_ms": 50, "amp": 0.45}
+  ]},
+  "on_fire": {"_doc": "continuous crackling fire licking across clothes while burning", "gain": 0.85, "variants": 4, "layers": [
+    {"type": "noise", "lo": 120, "hi": 420, "attack_ms": 6, "decay_ms": 75, "amp": 0.55},
+    {"type": "click", "hz": 320, "cycles": 1, "delay_ms": 18, "amp": 0.35}
+  ]},
+  "grapple_struggle": {"_doc": "irregular tense fistfight grapple and breakaway tug", "gain": 1.0, "variants": 4, "layers": [
+    {"type": "tone", "hz": 56, "to_hz": 40, "attack_ms": 6, "decay_ms": 70, "amp": 0.78},
+    {"type": "noise", "lo": 60, "hi": 190, "attack_ms": 8, "decay_ms": 65, "amp": 0.5}
+  ]},
+  "hogtie_pull": {"_doc": "taut rope cinching around an opponent's wrists and ankles", "gain": 0.9, "variants": 3, "layers": [
+    {"type": "noise", "lo": 85, "hi": 240, "attack_ms": 18, "decay_ms": 85, "amp": 0.45},
+    {"type": "tone", "hz": 68, "to_hz": 50, "attack_ms": 10, "decay_ms": 65, "amp": 0.55}
+  ]},
+  "hogtie_done": {"_doc": "final knot drawn tight confirming the hogtie", "gain": 1.0, "layers": [
+    {"type": "click", "hz": 260, "cycles": 1.5, "amp": 0.65},
+    {"type": "tone", "hz": 60, "to_hz": 42, "delay_ms": 15, "attack_ms": 3, "decay_ms": 60, "amp": 0.75}
+  ]},
+  "horse_tame_struggle": {"_doc": "wild horse bucking and twisting at the start of breaking", "gain": 1.0, "variants": 3, "layers": [
+    {"type": "tone", "hz": 48, "to_hz": 32, "attack_ms": 5, "decay_ms": 95, "amp": 0.85},
+    {"type": "noise", "lo": 55, "hi": 185, "attack_ms": 8, "decay_ms": 85, "amp": 0.55}
+  ]},
+  "horse_tame_done": {"_doc": "wild horse settles into a calm, steady breath once broken", "gain": 1.0, "layers": [
+    {"type": "tone", "hz": 52, "to_hz": 38, "attack_ms": 20, "decay_ms": 150, "amp": 0.7},
+    {"type": "click", "hz": 190, "cycles": 1, "delay_ms": 40, "amp": 0.4}
+  ]},
+  "horse_buck_off": {"_doc": "violent throw from the saddle and hard ground thud", "gain": 1.0, "layers": [
+    {"type": "tone", "hz": 44, "to_hz": 26, "attack_ms": 2, "decay_ms": 120, "amp": 1.0},
+    {"type": "noise", "lo": 40, "hi": 180, "attack_ms": 2, "decay_ms": 95, "amp": 0.75}
+  ]},
+  "horse_hitch": {"_doc": "reins looped and drawn snug around a hitching post", "gain": 0.9, "layers": [
+    {"type": "click", "hz": 210, "cycles": 1, "amp": 0.45},
+    {"type": "tone", "hz": 70, "to_hz": 52, "delay_ms": 22, "attack_ms": 8, "decay_ms": 48, "amp": 0.5}
+  ]},
+  "horse_unhitch": {"_doc": "reins slipped loose from a hitching post", "gain": 0.85, "layers": [
+    {"type": "tone", "hz": 78, "to_hz": 58, "attack_ms": 6, "decay_ms": 40, "amp": 0.45},
+    {"type": "click", "hz": 230, "cycles": 1, "delay_ms": 28, "amp": 0.35}
+  ]},
+  "horse_revive": {"_doc": "syringe plunge followed by a strong recovering heartbeat pulse", "gain": 1.0, "layers": [
+    {"type": "click", "hz": 250, "cycles": 1, "amp": 0.5},
+    {"type": "tone", "hz": 44, "to_hz": 34, "delay_ms": 45, "attack_ms": 8, "decay_ms": 110, "amp": 0.85},
+    {"type": "tone", "hz": 52, "to_hz": 38, "delay_ms": 180, "attack_ms": 8, "decay_ms": 95, "amp": 0.7}
+  ]},
+  "boat_board": {"_doc": "stepping into a rowboat or canoe: hollow hull rock and water shift", "gain": 1.0, "layers": [
+    {"type": "tone", "hz": 68, "to_hz": 44, "attack_ms": 4, "decay_ms": 110, "amp": 0.8},
+    {"type": "noise", "lo": 32, "hi": 100, "delay_ms": 25, "attack_ms": 20, "decay_ms": 120, "amp": 0.35}
+  ]},
+  "boat_leave": {"_doc": "stepping off a boat onto the shore or dock", "gain": 0.9, "layers": [
+    {"type": "tone", "hz": 60, "to_hz": 42, "attack_ms": 5, "decay_ms": 75, "amp": 0.65},
+    {"type": "click", "hz": 185, "cycles": 1, "delay_ms": 18, "amp": 0.35}
+  ]},
+  "train_board": {"_doc": "stepping onto a heavy iron/wood railcar deck", "gain": 1.0, "layers": [
+    {"type": "click", "hz": 260, "cycles": 1.5, "amp": 0.65},
+    {"type": "tone", "hz": 58, "to_hz": 38, "delay_ms": 20, "attack_ms": 4, "decay_ms": 95, "amp": 0.85}
+  ]},
+  "train_leave": {"_doc": "dropping off a train car onto ballast or platform", "gain": 0.9, "layers": [
+    {"type": "tone", "hz": 54, "to_hz": 36, "attack_ms": 4, "decay_ms": 85, "amp": 0.7},
+    {"type": "click", "hz": 210, "cycles": 1, "delay_ms": 12, "amp": 0.4}
+  ]},
+  "container_open": {"_doc": "drawer slide or chest latch popping open", "gain": 0.85, "variants": 2, "layers": [
+    {"type": "click", "hz": 275, "cycles": 1, "amp": 0.48},
+    {"type": "noise", "lo": 65, "hi": 180, "delay_ms": 20, "attack_ms": 18, "decay_ms": 70, "amp": 0.32}
+  ]},
+  "container_close": {"_doc": "drawer or chest lid shutting with a soft wooden thud", "gain": 0.85, "variants": 2, "layers": [
+    {"type": "noise", "lo": 55, "hi": 150, "attack_ms": 10, "decay_ms": 50, "amp": 0.28},
+    {"type": "tone", "hz": 74, "to_hz": 48, "delay_ms": 28, "attack_ms": 2, "decay_ms": 48, "amp": 0.6}
+  ]},
+  "track_animal": {"_doc": "subtle crisp pulse when locking onto an animal trail", "gain": 0.75, "layers": [
+    {"type": "click", "hz": 310, "cycles": 1.5, "amp": 0.4},
+    {"type": "tone", "hz": 120, "to_hz": 175, "delay_ms": 12, "attack_ms": 10, "decay_ms": 55, "amp": 0.35}
+  ]},
+  "study_animal": {"_doc": "soft confirmation pulse when studying an animal", "gain": 0.75, "layers": [
+    {"type": "tone", "hz": 110, "to_hz": 155, "attack_ms": 12, "decay_ms": 55, "amp": 0.38},
+    {"type": "click", "hz": 280, "cycles": 1, "delay_ms": 28, "amp": 0.32}
+  ]},
+  "step_mud_deep": {"_doc": "deep mud: sluggish sink and stronger boot suction", "gain": 1.15, "variants": 4, "layers": [
+    {"type": "tone", "hz": 32, "to_hz": 24, "attack_ms": 12, "decay_ms": 56, "amp": 0.9},
+    {"type": "tone", "hz": 74, "to_hz": 36, "attack_ms": 10, "decay_ms": 38, "amp": 0.52, "delay_ms": 140},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_mud", "convert": "surface", "amp": 0.82}
+  ], "fallback": [{"type": "noise", "lo": 30, "hi": 95, "attack_ms": 18, "decay_ms": 62, "amp": 0.52}]},
+  "hoof_mud_deep": {"_doc": "deep mud: heavy sinking and pronounced hoof suction", "gain": 1.25, "variants": 4, "layers": [
+    {"type": "tone", "hz": 34, "to_hz": 24, "attack_ms": 12, "decay_ms": 72, "amp": 1.0},
+    {"type": "noise", "lo": 26, "hi": 90, "attack_ms": 22, "decay_ms": 78, "amp": 0.55},
+    {"type": "tone", "hz": 72, "to_hz": 34, "attack_ms": 12, "decay_ms": 42, "amp": 0.55, "delay_ms": 140}
+  ]},
+  "step_clay_hard": {"_doc": "hard baked clay / dried mud: firm crisp heel tap", "gain": 0.95, "variants": 4, "layers": [
+    {"type": "tone", "hz": 80, "to_hz": 58, "attack_ms": 1, "decay_ms": 15, "amp": 0.72},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_ground", "convert": "surface", "amp": 0.68}
+  ], "fallback": [{"type": "click", "hz": 260, "cycles": 1, "amp": 0.35}]},
+  "hoof_clay_hard": {"_doc": "hard baked clay / dried mud: firm dull-crisp clop", "gain": 1.05, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 1.05},
+    {"type": "click", "hz": 250, "cycles": 1, "amp": 0.32}
+  ]},
+  "step_leaves_dry": {"_doc": "dry autumn leaves: light crisp crackle over soft soil", "gain": 0.85, "variants": 4, "layers": [
+    {"type": "tone", "hz": 46, "to_hz": 38, "attack_ms": 6, "decay_ms": 18, "amp": 0.4},
+    {"type": "noise", "lo": 200, "hi": 520, "attack_ms": 3, "decay_ms": 36, "amp": 0.42},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_grass", "convert": "surface", "amp": 0.62}
+  ], "fallback": [{"type": "click", "hz": 380, "cycles": 1, "amp": 0.25}]},
+  "hoof_leaves_dry": {"_doc": "dry leaves: cushioned hoof with a crispy leaf rustle", "gain": 0.92, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 0.8},
+    {"type": "noise", "lo": 180, "hi": 480, "attack_ms": 4, "decay_ms": 34, "amp": 0.35}
+  ]},
+  "step_pine_needles": {"_doc": "pine needles: springy forest mat with soft dry rustle", "gain": 0.82, "variants": 4, "layers": [
+    {"type": "tone", "hz": 44, "to_hz": 36, "attack_ms": 7, "decay_ms": 22, "amp": 0.45},
+    {"type": "noise", "lo": 130, "hi": 340, "attack_ms": 8, "decay_ms": 42, "amp": 0.3},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_grass", "convert": "surface", "amp": 0.65}
+  ], "fallback": [{"type": "noise", "lo": 120, "hi": 320, "attack_ms": 8, "decay_ms": 42, "amp": 0.35}]},
+  "hoof_pine_needles": {"_doc": "pine needles: muted cushioned hoof over forest floor", "gain": 0.88, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 0.78},
+    {"type": "noise", "lo": 115, "hi": 290, "attack_ms": 8, "decay_ms": 35, "amp": 0.26}
+  ]},
+  "step_grass_dry": {"_doc": "short or dry grass: firmer ground thud with light dry brush", "gain": 0.88, "variants": 4, "layers": [
+    {"type": "tone", "hz": 56, "to_hz": 46, "attack_ms": 4, "decay_ms": 17, "amp": 0.55},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_grass", "convert": "surface", "amp": 0.7}
+  ], "fallback": [{"type": "noise", "lo": 150, "hi": 380, "attack_ms": 8, "decay_ms": 35, "amp": 0.38}]},
+  "hoof_grass_dry": {"_doc": "short/dry grass: slightly crisper thud with dry brush", "gain": 0.94, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 0.92},
+    {"type": "noise", "lo": 140, "hi": 360, "attack_ms": 5, "decay_ms": 22, "amp": 0.22}
+  ]},
+  "step_gravel_fine": {"_doc": "fine gravel / pea pebbles: light tight pebble scatter", "gain": 0.95, "variants": 4, "layers": [
+    {"type": "tone", "hz": 68, "attack_ms": 2, "decay_ms": 12, "amp": 0.42},
+    {"type": "click", "hz": 380, "cycles": 1, "amp": 0.35, "delay_ms": 5},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_gravel", "convert": "surface", "amp": 0.8}
+  ], "fallback": [{"type": "noise", "lo": 190, "hi": 480, "attack_ms": 2, "decay_ms": 26, "amp": 0.42}]},
+  "hoof_gravel_fine": {"_doc": "fine gravel: quick tight scatter of small pebbles", "gain": 0.95, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 0.95},
+    {"type": "click", "hz": 360, "cycles": 1, "amp": 0.26, "delay_ms": 4},
+    {"type": "noise", "lo": 180, "hi": 460, "attack_ms": 3, "decay_ms": 20, "amp": 0.25}
+  ]},
+  "step_gravel_mixed": {"_doc": "gravel mixed with dirt/grass: earth thud plus loose stones", "gain": 0.95, "variants": 4, "layers": [
+    {"type": "tone", "hz": 58, "to_hz": 44, "attack_ms": 3, "decay_ms": 18, "amp": 0.58},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_gravel", "convert": "surface", "amp": 0.72}
+  ], "fallback": [{"type": "noise", "lo": 120, "hi": 340, "attack_ms": 3, "decay_ms": 26, "amp": 0.35}]},
+  "hoof_gravel_mixed": {"_doc": "gravel mixed with dirt/grass: balanced earth thud and grit", "gain": 0.98, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt"},
+    {"type": "click", "hz": 300, "cycles": 1, "amp": 0.22, "delay_ms": 6},
+    {"type": "noise", "lo": 110, "hi": 310, "attack_ms": 4, "decay_ms": 22, "amp": 0.22}
+  ]},
+  "step_dirt_track": {"_doc": "worn wagon track: compacted dry earth with crisp grit", "gain": 0.9, "variants": 4, "layers": [
+    {"type": "tone", "hz": 68, "to_hz": 52, "attack_ms": 2, "decay_ms": 16, "amp": 0.74},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_ground", "convert": "surface", "amp": 0.76}
+  ], "fallback": [{"type": "noise", "lo": 65, "hi": 185, "attack_ms": 1, "decay_ms": 14, "amp": 0.28}]},
+  "hoof_dirt_track": {"_doc": "worn wagon track: firmer packed-dirt hoof impact", "gain": 1.05, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 1.08},
+    {"type": "tone", "hz": 74, "to_hz": 52, "attack_ms": 1, "decay_ms": 20, "amp": 0.35}
+  ]},
+  "step_dirt_grass": {"_doc": "dirt mixed with grass: earth thud softened by turf", "gain": 0.84, "variants": 4, "layers": [
+    {"type": "tone", "hz": 56, "to_hz": 44, "attack_ms": 3, "decay_ms": 18, "amp": 0.6},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_ground", "convert": "surface", "amp": 0.65}
+  ], "fallback": [{"type": "noise", "lo": 70, "hi": 220, "attack_ms": 5, "decay_ms": 26, "amp": 0.25}]},
+  "hoof_dirt_grass": {"_doc": "dirt with patches of grass: slightly cushioned earth hoof", "gain": 0.95, "variants": 4, "layers": [
+    {"type": "ref", "name": "hoof_dirt", "amp": 0.92},
+    {"type": "noise", "lo": 95, "hi": 260, "attack_ms": 6, "decay_ms": 24, "amp": 0.16}
+  ]},
+  "step_wood_hollow": {"_doc": "roof planks / hollow wood: extra resonant timber drum", "gain": 1.2, "variants": 4, "layers": [
+    {"type": "tone", "hz": 112, "to_hz": 84, "attack_ms": 1, "decay_ms": 62, "amp": 0.85},
+    {"type": "tone", "hz": 58, "to_hz": 42, "attack_ms": 2, "decay_ms": 44, "amp": 0.65},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_wood", "convert": "surface", "amp": 0.78}
+  ], "fallback": [{"type": "click", "hz": 220, "cycles": 1.5, "amp": 0.8}]},
+  "hoof_wood_hollow": {"_doc": "hollow bridge/roof wood: deep ringing plank clop", "gain": 1.25, "variants": 4, "layers": [
+    {"type": "click", "hz": 230, "cycles": 1.5, "amp": 0.85},
+    {"type": "tone", "hz": 115, "to_hz": 86, "attack_ms": 1, "decay_ms": 68, "amp": 0.95},
+    {"type": "tone", "hz": 58, "to_hz": 42, "attack_ms": 2, "decay_ms": 48, "amp": 0.75}
+  ]},
+  "step_wood_solid": {"_doc": "solid heavy timber: tight dense knock with short decay", "gain": 1.1, "variants": 4, "layers": [
+    {"type": "tone", "hz": 135, "to_hz": 105, "attack_ms": 1, "decay_ms": 30, "amp": 0.65},
+    {"type": "click", "hz": 255, "cycles": 1.2, "amp": 0.65},
+    {"type": "game", "bank": "FEET_MATERIALS", "role": "step_wood", "convert": "surface", "amp": 0.72}
+  ], "fallback": [{"type": "click", "hz": 255, "cycles": 1.2, "amp": 0.75}]},
+  "hoof_wood_solid": {"_doc": "solid timber deck: sharp crisp clop with less hollow ring", "gain": 1.15, "variants": 4, "layers": [
+    {"type": "click", "hz": 270, "cycles": 1.5, "amp": 0.9},
+    {"type": "tone", "hz": 132, "to_hz": 100, "attack_ms": 1, "decay_ms": 34, "amp": 0.75},
+    {"type": "tone", "hz": 70, "to_hz": 52, "attack_ms": 2, "decay_ms": 26, "amp": 0.55}
   ]}
 }

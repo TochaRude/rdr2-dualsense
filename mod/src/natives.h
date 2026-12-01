@@ -107,6 +107,11 @@ inline Hash HUD_GET_INVENTORY_WHEEL_CURRENTLY_HIGHLIGHTED() { return invoke<Hash
 inline bool IS_ATTRIBUTE_OVERPOWERED(Ped p, int attr) { return invoke<int>(0x103C2F885ABEB00Bull, p, attr) != 0; }  // fortified ring
 inline bool IS_ATTRIBUTE_CORE_OVERPOWERED(Ped p, int core) { return invoke<int>(0x200373A8DF081F22ull, p, core) != 0; }  // fortified (gold)
 inline int GET_ATTRIBUTE_CORE_VALUE(Ped p, int core) { return invoke<int>(0x36731AC041289BB1ull, p, core); }  // 0 health 1 stamina 2 dead eye
+inline float _GET_PED_STAMINA_NORMALIZED(Ped p) { return invoke<float>(0x22F2A386D43048A9ull, p); }
+inline bool IS_ENTITY_ON_FIRE(Entity e) { return invoke<int>(0x1BD7C371CE257C3Eull, e) != 0; }
+inline bool IS_PED_HOGTYING(Ped p) { return invoke<int>(0x42429C674B61238Bull, p) != 0; }
+inline bool GET_PED_IS_GRAPPLING(Ped p) { return invoke<int>(0x0E99E3BF11BB6367ull, p) != 0; }
+inline int GET_PED_GRAPPLE_STATE(Ped p) { return invoke<int>(0x2311F15D971AA680ull, p); }
 
 inline bool GET_CURRENT_PED_WEAPON(Ped p, Hash* out) { return invoke<int>(0x3A87E44BB9A01D54ull, p, out, 1, 0, 1) != 0; }
 // the weapon at an attach point; 1 = the off hand (second pistol)

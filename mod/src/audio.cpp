@@ -9,6 +9,7 @@
 #include <initguid.h>
 #include <audioclient.h>
 #include <avrt.h>
+#include <endpointvolume.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <mmdeviceapi.h>
 
@@ -371,6 +372,22 @@ void AudioEngine::render_thread() {
             fallback_bt = true;
         } else {
             LOGI("haptics output: %s", narrow(device_name(dev)).c_str());
+            {
+                ComPtr<IAudioEndpointVolume> epvol;
+                if (SUCCEEDED(dev->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, (void**)&epvol)) && epvol) {
+                    BOOL muted = FALSE;
+                    float vol = 1.0f;
+                    if (SUCCEEDED(epvol->GetMute(&muted)) && muted) {
+                        LOGW("haptics output is MUTED in Windows Sound Settings - unmute it to feel USB haptics!");
+                    } else if (SUCCEEDED(epvol->GetMasterVolumeLevelScalar(&vol))) {
+                        int pct = int(std::lround(vol * 100.0f));
+                        if (pct < 50)
+                            LOGW("haptics output Windows volume is low (%d%%) - raise it to 100%% for full USB haptics", pct);
+                        else
+                            LOGI("haptics output Windows volume: %d%% (unmuted)", pct);
+                    }
+                }
+            }
             ComPtr<IAudioClient> client;
             ComPtr<IAudioRenderClient> render;
             WAVEFORMATEX* fmt = nullptr;

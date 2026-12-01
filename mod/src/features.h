@@ -74,6 +74,8 @@ private:
     double next_boat_wave_ = 0, next_wagon_brake_ = 0;
     // body
     double next_heart_ = 0, next_shiver_ = 0;
+    double next_fire_ = 0, next_grapple_ = 0, next_hogtie_ = 0;
+    int prev_grapple_state_ = 0;
     double damage_flash_until_ = 0;
     float damage_flash_ = 0;
     std::vector<std::pair<double, Cue>> delayed_;

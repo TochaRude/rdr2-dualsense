@@ -932,7 +932,7 @@ int run_selftests(const fs::path& data) {
         CHECK(!hlib.has("holster_draw") &&
               !hlib.has("wood_chop_swing") && !hlib.has("wood_chop_impact") && !hlib.has("wood_stack") &&
               !hlib.has("fire_crackle") && !hlib.has("wagon_bump") && !hlib.has("slip_slide") &&
-              !hlib.has("horse_hitch") && !hlib.has("ui_select") && !hlib.has("ui_nav") &&
+              !hlib.has("ui_select") && !hlib.has("ui_nav") &&
               !hlib.has("ui_back") && !hlib.has("ui_tab"),
               "removed/orphan recipes are absent from haptics.json");
         {
@@ -1239,10 +1239,10 @@ int run_selftests(const fs::path& data) {
             menu_out.mute_led = 1;
             Core::apply_menu_idle(menu_out);
             CHECK(menu_out.r2 == fx::off() && menu_out.l2 == fx::off() &&
-                      menu_out.has_rumble && menu_out.rumble_left == 0 && menu_out.rumble_right == 0 &&
+                      !menu_out.has_rumble &&
                       menu_out.has_lightbar && menu_out.r == 0 && menu_out.g == 0 && menu_out.b == 0 &&
                       menu_out.player_leds == 0 && menu_out.mute_led == 0,
-                  "Core::apply_menu_idle clears triggers, rumble, lightbar, player LEDs, and mute LED");
+                  "Core::apply_menu_idle clears triggers, lightbar, player LEDs, and mute LED without locking USB into HID rumble");
 
             // DualShock 4 HID input parsing (USB 0x01, BT 0x11, BT basic 0x01) & output encoding (USB 0x05, BT 0x11)
             uint8_t ds4_usb[64]{};
@@ -1321,13 +1321,14 @@ int run_selftests(const fs::path& data) {
                   "reset_output clears triggers, rumble, lightbar, player LEDs, and mute LED");
 
             uint8_t p_usb[47]{}, p_bt[47]{};
-            DualSense::build_reset_payload(p_usb, true, true);
-            DualSense::build_reset_payload(p_bt, false, false);
-            CHECK((p_usb[0] & 0xA0) == 0xA0 && p_usb[5] == 0 && p_usb[7] == 0 &&
-                      (p_usb[38] & 0x06) == 0x06 && p_usb[41] == 0x02,
-                  "build_reset_payload forces USB speaker mute and lightbar release when requested");
-            CHECK((p_bt[0] & 0xA0) == 0 && (p_bt[38] & 0x06) == 0x04 && p_bt[41] == 0,
-                  "build_reset_payload omits USB audio routing and lightbar release when not needed");
+            DualSense::build_reset_payload(p_usb, true, true, false);
+            DualSense::build_reset_payload(p_bt, false, false, true);
+            CHECK((p_usb[0] & 0x03) == 0 && (p_usb[38] & 0x04) == 0 &&
+                      (p_usb[0] & 0xA0) == 0xA0 && p_usb[5] == 0 && p_usb[7] == 0 &&
+                      (p_usb[38] & 0x02) == 0x02 && p_usb[41] == 0x02,
+                  "build_reset_payload omits rumble flags on USB and forces speaker mute + lightbar release when requested");
+            CHECK((p_bt[0] & 0x03) == 0x03 && (p_bt[0] & 0xA0) == 0 && (p_bt[38] & 0x06) == 0x04 && p_bt[41] == 0,
+                  "build_reset_payload includes BT rumble reset and omits USB audio routing / lightbar release");
             CHECK(ds_enc.reset_on_exit() == 0, "reset_on_exit returns 0 when no handle is open");
             CHECK(!Core::window_is_closing(false, false, false, false) &&
                       !Core::window_is_closing(true, true, true, false) &&
@@ -1647,6 +1648,95 @@ int run_selftests(const fs::path& data) {
                 if (has_cue("wagon_brake")) saw_brake = true;
             }
             CHECK(saw_brake, "hard wagon braking emits tactile wheel-skid judder");
+        }
+
+        // v2.1.0: sub-surfaces, damage classifier, velocity landing, and new interaction recipes/features
+        {
+            CHECK(Surfaces::detail_for("mud_deep_41") == "mud_deep" &&
+                      Surfaces::detail_for("clay_hard_46") == "clay_hard" &&
+                      Surfaces::detail_for("leaves_dry_64") == "leaves_dry" &&
+                      Surfaces::detail_for("pine_needles_63") == "pine_needles" &&
+                      Surfaces::detail_for("grass_dead_53") == "grass_dry" &&
+                      Surfaces::detail_for("gravel_small_26") == "gravel_fine" &&
+                      Surfaces::detail_for("gravel_dirt_32") == "gravel_mixed" &&
+                      Surfaces::detail_for("dirt_track_34") == "dirt_track" &&
+                      Surfaces::detail_for("dirt_grass_36") == "dirt_grass" &&
+                      Surfaces::detail_for("wood_roof_91") == "wood_hollow" &&
+                      Surfaces::detail_for("wood_solid_medium_96") == "wood_solid",
+                  "Surfaces::detail_for distinguishes specific RDR2 sub-textures");
+
+            CHECK(World::classify_damage_cause(true, true, 1.0f, joaat("WEAPON_REVOLVER_CATTLEMAN"), joaat("GROUP_REVOLVER"),
+                                               false, false, false) == "bullet" &&
+                      World::classify_damage_cause(true, true, 1.2f, joaat("WEAPON_MELEE_KNIFE"), joaat("GROUP_MELEE"),
+                                                   false, false, false) == "melee" &&
+                      World::classify_damage_cause(false, false, 0.0f, 0, 0, true, false, false) == "fire" &&
+                      World::classify_damage_cause(false, false, 0.0f, 0, 0, false, true, false) == "drown" &&
+                      World::classify_damage_cause(true, false, 2.0f, 0, 0, false, false, false) == "animal" &&
+                      World::classify_damage_cause(false, false, 0.0f, joaat("WEAPON_POISON"), 0, false, false, false) == "poison" &&
+                      World::classify_damage_cause(false, false, 0.0f, 0, 0, false, false, false) == "other",
+                  "World::classify_damage_cause separates close gunshots from melee and classifies environmental damage");
+
+            CHECK(World::landing_strength(0.30, 8.5f, false) > World::landing_strength(0.30, 1.5f, false) &&
+                      World::landing_strength(0.26, 7.5f, true) > World::landing_strength(0.26, 1.2f, true),
+                  "World::landing_strength scales player & horse landing intensity by peak fall velocity");
+
+            HapticLibrary lib21;
+            lib21.load(data / "haptics.json", nullptr);
+            CHECK(lib21.has("vault_hop") && lib21.has("step_mud_deep"),
+                  "haptics.json loads cleanly with all v2.1.0 recipes");
+            static const char* const kNewCues[] = {
+                "vault_hop", "hit_fire", "hit_drown", "hit_poison", "hit_other", "on_fire",
+                "grapple_struggle", "hogtie_pull", "hogtie_done",
+                "horse_tame_struggle", "horse_tame_done", "horse_buck_off", "horse_hitch", "horse_unhitch", "horse_revive",
+                "boat_board", "boat_leave", "train_board", "train_leave", "container_open", "container_close",
+                "track_animal", "study_animal",
+                "step_mud_deep", "hoof_mud_deep", "step_clay_hard", "hoof_clay_hard",
+                "step_leaves_dry", "hoof_leaves_dry", "step_pine_needles", "hoof_pine_needles",
+                "step_grass_dry", "hoof_grass_dry", "step_gravel_fine", "hoof_gravel_fine",
+                "step_gravel_mixed", "hoof_gravel_mixed", "step_dirt_track", "hoof_dirt_track",
+                "step_dirt_grass", "hoof_dirt_grass", "step_wood_hollow", "hoof_wood_hollow",
+                "step_wood_solid", "hoof_wood_solid"
+            };
+            bool all_render = true;
+            for (const char* name : kNewCues) {
+                Cue q; q.name = name; q.gain = 1.0f;
+                Stereo out_buf;
+                if (!lib21.render(q, out_buf) || out_buf.empty()) { all_render = false; break; }
+            }
+            CHECK(all_render, "all 45 new v2.1.0 haptic recipes render non-empty stereo buffers");
+
+            Features f21;
+            f21.configure();
+            InputState in21; in21.t = 10.0;
+            GameSnapshot g21; g21.valid = true; g21.blocked = false; g21.halted = false; g21.health_core = 100;
+            OutputState out21; std::vector<Cue> c21;
+            auto has21 = [&](const std::string& n) {
+                return std::any_of(c21.begin(), c21.end(), [&](const Cue& c) { return c.name == n; });
+            };
+            f21.update(in21, g21, {
+                {WorldEvent::Climb, 0, 1, "vault"},
+                {WorldEvent::Damage, 0, 0.8f, "other"},
+                {WorldEvent::Horse, 0, 1.0f, "tame_done"},
+                {WorldEvent::Horse, 0, 0.85f, "hitch"},
+                {WorldEvent::Horse, 0, 1.0f, "revive"},
+                {WorldEvent::Life, 0, 1.0f, "container_open"},
+                {WorldEvent::Life, 0, 1.0f, "boat_board"},
+                {WorldEvent::Life, 0, 1.0f, "train_board"},
+                {WorldEvent::Life, 0, 1.0f, "track"},
+                {WorldEvent::Life, 0, 1.0f, "study"},
+                {WorldEvent::Life, 0, 1.0f, "hogtie_done"}
+            }, nullptr, false, -1, 0, false, out21, c21);
+            CHECK(has21("vault_hop") && has21("hit_other") && has21("horse_tame_done") &&
+                      has21("horse_hitch") && has21("horse_revive") && has21("container_open") &&
+                      has21("boat_board") && has21("train_board") && has21("track_animal") &&
+                      has21("study_animal") && has21("hogtie_done"),
+                  "Features dispatches all new v2.1.0 WorldEvent causes to dedicated haptic cues");
+
+            c21.clear(); in21.t = 10.5;
+            g21.on_fire = true; g21.grappling = true; g21.grapple_state = 2; g21.hogtying = true;
+            f21.update(in21, g21, {}, nullptr, false, -1, 0, false, out21, c21);
+            CHECK(has21("on_fire") && has21("grapple_struggle") && has21("hogtie_pull") && out21.r > out21.b,
+                  "Continuous fire, grapple struggle, and hogtie states emit haptic cues and flame lightbar");
         }
     }
     printf("selftest: %d passed, %d failed\n", g_pass, g_fail);

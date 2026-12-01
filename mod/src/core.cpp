@@ -101,7 +101,9 @@ void Core::load_data() {
     lib_.load(data_dir() / "haptics.json", c.flag("Haptics", "GameShots", true) ? &game_audio_ : nullptr);
     features_.configure();
     input().configure();
-    audio_.set_strength(c.num("Haptics", "Strength", 1.0f));
+    const float h_strength = c.num("Haptics", "Strength", 1.0f);
+    audio_.set_strength(h_strength);
+    LOGI("haptics strength: %.2f", h_strength);
     audio_.set_speaker_volume(spk_vol);
     audio_.set_duck(c.num("Haptics", "Duck", 0.3f));
     game_rumble_gain_ = c.num("Haptics", "GameRumble", 0.15f);
@@ -277,7 +279,7 @@ bool Core::on_input(const InputState& s, OutputState& out) {
     if (exit_reset_pending_.exchange(false, std::memory_order_acq_rel)) {
         audio_.set_rumble(0, 0);
         audio_.set_tracks_muted(true);
-        out = DualSense::reset_output();
+        out = DualSense::reset_output(!audio_.ok());
         pad_.request_force_write();
         return true;
     }
@@ -322,7 +324,7 @@ bool Core::on_input(const InputState& s, OutputState& out) {
         if (window_closing_) {
             audio_.set_rumble(0, 0);
             audio_.set_tracks_muted(true);
-            out = DualSense::reset_output();
+            out = DualSense::reset_output(!audio_.ok());
             pad_.request_force_write();
             return true;
         }

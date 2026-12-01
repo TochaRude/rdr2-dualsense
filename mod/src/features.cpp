@@ -249,12 +249,13 @@ void Features::transport(const GameSnapshot& g, double now, std::vector<Cue>& cu
         }
         if (g.vehicle_braking && now >= next_wagon_brake_) {
             next_wagon_brake_ = now + rng_.range(0.11f, 0.18f);
-            float surf_mult = (g.vehicle_surface == "gravel" || g.vehicle_surface == "stone") ? 1.15f
-                            : (g.vehicle_surface == "mud" || g.vehicle_surface == "snow") ? 0.90f : 1.0f;
+            const bool gritty = g.vehicle_surface.rfind("gravel", 0) == 0 || g.vehicle_surface == "stone";
+            const bool soft = g.vehicle_surface.rfind("mud", 0) == 0 || g.vehicle_surface == "snow";
+            float surf_mult = gritty ? 1.15f : soft ? 0.90f : 1.0f;
             Cue bc = make("wagon_brake", train_gain_ * (0.55f + 0.65f * g.vehicle_decel) * surf_mult,
                           rng_.range(-0.35f, 0.35f), true);
-            if (g.vehicle_surface == "mud" || g.vehicle_surface == "snow") bc.speed = 0.85f;
-            else if (g.vehicle_surface == "gravel" || g.vehicle_surface == "stone") bc.speed = 1.12f;
+            if (soft) bc.speed = 0.85f;
+            else if (gritty) bc.speed = 1.12f;
             cues.push_back(bc);
         }
     } else if (g.in_boat) {
@@ -297,6 +298,9 @@ void Features::lightbar(const InputState& in, const GameSnapshot& g, const Engin
         float p = float(std::sin(kPi * (honor_until_ - now) / 1.4));
         if (honor_up_) { r = 255 * p; gr = 200 * p; b = 110 * p; }
         else { r = 120 * p; gr = 10 * p; b = 0; }
+    } else if (g.on_fire) {
+        float fl = 0.60f + 0.25f * std::sin(t * 24.0f) + 0.15f * std::sin(t * 53.0f + 0.9f);
+        r = 255.0f * fl; gr = 75.0f * fl; b = 5.0f * fl;             // flickering flames
     } else if (w && w->fuse > 0.01f) {                             // lit fuse: escalating warm orange -> urgent red flicker
         float fl = 0.65f + 0.20f * std::sin(t * (18.0f + 22.0f * w->fuse)) +
                    0.15f * std::sin(t * (43.0f + 17.0f * w->fuse) + 1.7f);
@@ -421,8 +425,11 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
     if (!g.halted) for (auto& e : events) {
         if (e.type == WorldEvent::Damage && damage_gain_ > 0) {
             std::string name = e.cause == "melee" ? "hit_melee" : e.cause == "animal" ? "hit_animal"
-                             : e.cause == "fall" ? "hit_fall" : "hit_bullet";
-            cues.push_back(make(name, damage_gain_ * (0.5f + 0.5f * e.strength), e.pan, e.cause != "fall", true));
+                             : e.cause == "fall" ? "hit_fall" : e.cause == "fire" ? "hit_fire"
+                             : e.cause == "drown" ? "hit_drown" : e.cause == "poison" ? "hit_poison"
+                             : e.cause == "other" ? "hit_other" : "hit_bullet";
+            const bool dir = (e.cause == "bullet" || e.cause == "melee" || e.cause == "animal");
+            cues.push_back(make(name, damage_gain_ * (0.5f + 0.5f * e.strength), e.pan, dir, true));
             damage_flash_until_ = now + 0.18;
             damage_flash_ = 0.5f + 0.5f * e.strength;
         } else if (e.type == WorldEvent::Gunfire && gunfire_gain_ > 0) {
@@ -475,7 +482,7 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
             cues.push_back(make("land", land_gain_ * e.strength));
             if (step_gain_ > 0) cues.push_back(make("step_" + e.cause, step_gain_ * 1.2f));
         } else if (e.type == WorldEvent::Climb && action_gain_ > 0) {
-            cues.push_back(make("climb_grab", action_gain_));
+            cues.push_back(make(e.cause == "vault" ? "vault_hop" : "climb_grab", action_gain_));
         } else if (e.type == WorldEvent::Minigame && minigame_gain_ > 0) {
             static const std::map<std::string, std::string> kCue = {
                 {"knife", "knife_tap"}, {"knife_miss", "knife_finger"}, {"chips", "chips"}, {"knock", "knock"},
@@ -490,20 +497,32 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
             static const std::map<std::string, std::string> kCue = {
                 {"bite", "bite"}, {"gulp", "gulp"}, {"puff", "puff"}, {"brush", "brush_stroke"}, {"feed", "horse_feed"},
                 {"stow", "stow"}, {"heave", "heave"}, {"pluck", "pluck"}, {"pickup", "craft_tap"},
-                {"wagon_mount", "wagon_mount"}, {"wagon_dismount", "land"}};
+                {"wagon_mount", "wagon_mount"}, {"wagon_dismount", "land"},
+                {"boat_board", "boat_board"}, {"boat_leave", "boat_leave"},
+                {"train_board", "train_board"}, {"train_leave", "train_leave"},
+                {"container_open", "container_open"}, {"container_close", "container_close"},
+                {"hogtie_done", "hogtie_done"}, {"track", "track_animal"}, {"study", "study_animal"}};
             auto it = kCue.find(e.cause);
             if (it != kCue.end()) {
-                bool heavy = (e.cause == "wagon_mount" || e.cause == "pluck");
+                bool heavy = (e.cause == "wagon_mount" || e.cause == "pluck" || e.cause == "hogtie_done");
                 float mult = e.cause == "pluck" ? 1.35f : e.cause == "wagon_mount" ? 1.25f : 1.0f;
                 cues.push_back(make(it->second, life_gain_ * mult * e.strength, e.pan, e.pan != 0, heavy));
             }
-        } else if (e.type == WorldEvent::Horse && (confirm_gain_ > 0 || horse_gain_ > 0)) {
-            const float hgain = (e.cause == "mount" || e.cause == "dismount")
-                                    ? std::max(horse_gain_ * 1.4f, action_gain_ * 1.2f)
-                                    : confirm_gain_;
+        } else if (e.type == WorldEvent::Horse && (confirm_gain_ > 0 || horse_gain_ > 0 || action_gain_ > 0)) {
+            const bool horse_act = (e.cause == "mount" || e.cause == "dismount" || e.cause == "tame_struggle" ||
+                                    e.cause == "tame_done" || e.cause == "buck_off" || e.cause == "hitch" ||
+                                    e.cause == "unhitch" || e.cause == "revive");
+            const float hgain = horse_act ? std::max(horse_gain_ * 1.4f, action_gain_ * 1.2f) : confirm_gain_;
             const char* cue = e.cause == "rein" ? "rein_pull" : e.cause == "spur" ? "spur"
-                            : e.cause == "mount" ? "horse_mount" : e.cause == "dismount" ? "land" : "horse_pat";
-            if (hgain > 0) cues.push_back(make(cue, hgain * e.strength, 0.0f, false, e.cause == "mount"));
+                            : e.cause == "mount" ? "horse_mount" : e.cause == "dismount" ? "land"
+                            : e.cause == "tame_struggle" ? "horse_tame_struggle"
+                            : e.cause == "tame_done" ? "horse_tame_done"
+                            : e.cause == "buck_off" ? "horse_buck_off"
+                            : e.cause == "hitch" ? "horse_hitch"
+                            : e.cause == "unhitch" ? "horse_unhitch"
+                            : e.cause == "revive" ? "horse_revive" : "horse_pat";
+            const bool heavy = (e.cause == "mount" || e.cause == "tame_done" || e.cause == "buck_off" || e.cause == "revive");
+            if (hgain > 0) cues.push_back(make(cue, hgain * e.strength, 0.0f, false, heavy));
         } else if (e.type == WorldEvent::Honor) {
             honor_up_ = e.cause == "up";
             honor_until_ = now + 1.4;
@@ -673,6 +692,24 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
                 out.r2 = fx::feedback(4, 2);
             }
         }
+        // grappling / fistfight struggle & hogtying: continuous tactile pulses while active
+        if (g.grappling && action_gain_ > 0) {
+            const bool state_changed = (g.grapple_state != prev_grapple_state_);
+            if (state_changed || now >= next_grapple_) {
+                float str = action_gain_ * (state_changed ? 1.25f : rng_.range(0.75f, 1.15f));
+                cues.push_back(make("grapple_struggle", str, rng_.range(-0.6f, 0.6f), true, state_changed));
+                next_grapple_ = now + rng_.range(0.18f, 0.36f);
+            }
+        }
+        prev_grapple_state_ = g.grappling ? g.grapple_state : 0;
+        if (g.hogtying && action_gain_ > 0 && now >= next_hogtie_) {
+            cues.push_back(make("hogtie_pull", action_gain_ * rng_.range(0.8f, 1.1f), rng_.range(-0.3f, 0.3f), true));
+            next_hogtie_ = now + rng_.range(0.30f, 0.45f);
+        }
+    }
+    if (!g.halted && g.on_fire && damage_gain_ > 0 && now >= next_fire_) {
+        cues.push_back(make("on_fire", damage_gain_ * rng_.range(0.65f, 1.05f), rng_.range(-0.7f, 0.7f), true, true));
+        next_fire_ = now + rng_.range(0.12f, 0.26f);
     }
     // a close blast's shock in both triggers (~0.45 s) when no active weapon/menu effect holds them
     double since = now - shock_t_;

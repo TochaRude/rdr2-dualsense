@@ -78,8 +78,8 @@ public:
     static bool parse_ds4_report(const uint8_t* buf, size_t n, bool usb, InputState& s);
     static void encode_ds4_payload(const OutputState& o, uint8_t* p10);
     static void encode_ds4_report(const OutputState& o, bool usb, uint8_t* rep, size_t len);
-    static OutputState reset_output();
-    static void build_reset_payload(uint8_t* p, bool force_usb_mute, bool release_lightbar);
+    static OutputState reset_output(bool include_rumble = true);
+    static void build_reset_payload(uint8_t* p, bool force_usb_mute, bool release_lightbar, bool include_rumble = true);
     void request_force_write() { force_write_.store(true, std::memory_order_release); }
     int reset_on_exit() noexcept;
 

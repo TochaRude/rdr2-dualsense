@@ -227,7 +227,7 @@ void DualSense::close() {
         h = dev_;
     }
     if (h != INVALID_HANDLE_VALUE) {
-        write(reset_output(), true);
+        write(reset_output(!usb_ || ds4_.load(std::memory_order_acquire)), true);
         std::lock_guard<std::mutex> l(dev_mu_);
         HANDLE owned = raw_dev_.exchange(INVALID_HANDLE_VALUE, std::memory_order_acq_rel);
         if (owned != INVALID_HANDLE_VALUE) {
@@ -420,11 +420,11 @@ void DualSense::build_payload(const OutputState& o, uint8_t* p) {
     }
 }
 
-OutputState DualSense::reset_output() {
+OutputState DualSense::reset_output(bool include_rumble) {
     OutputState off;
     off.r2 = fx::off();
     off.l2 = fx::off();
-    off.has_rumble = true;
+    off.has_rumble = include_rumble;
     off.rumble_left = 0;
     off.rumble_right = 0;
     off.has_lightbar = true;
@@ -435,11 +435,11 @@ OutputState DualSense::reset_output() {
     return off;
 }
 
-void DualSense::build_reset_payload(uint8_t* p, bool force_usb_mute, bool release_lightbar) {
+void DualSense::build_reset_payload(uint8_t* p, bool force_usb_mute, bool release_lightbar, bool include_rumble) {
     std::memset(p, 0, 47);
-    p[0] = 0x01 | 0x02 | 0x04 | 0x08;         // rumble (0,0) + both trigger effects (off)
+    p[0] = 0x04 | 0x08 | (include_rumble ? (0x01 | 0x02) : 0);   // both trigger effects (off) + optional rumble (0,0)
     p[1] = 0x01 | 0x04 | 0x10 | 0x40;         // mute LED (0) + lightbar (0,0,0) + player LEDs (0) + motor power
-    p[38] = 0x04;                             // enable rumble motors (0,0)
+    p[38] = include_rumble ? 0x04 : 0x00;     // enable rumble motors (0,0) only when HID rumble is used
     if (release_lightbar) {
         p[38] |= 0x02;
         p[41] = 0x02;
@@ -468,7 +468,7 @@ int DualSense::reset_on_exit() noexcept {
     const bool mute_spk = !is_ds4 && is_usb && routed_.load(std::memory_order_acquire) == 2;
     const bool release_lb = !is_ds4 && !lightbar_released_.load(std::memory_order_acquire);
     uint8_t payload[47];
-    if (!is_ds4) build_reset_payload(payload, mute_spk, release_lb);
+    if (!is_ds4) build_reset_payload(payload, mute_spk, release_lb, !is_usb);
 
     const size_t min_len = is_ds4 ? (is_usb ? 32 : 78) : (is_usb ? 48 : 78);
     const size_t out_hint = raw_out_len_.load(std::memory_order_acquire);

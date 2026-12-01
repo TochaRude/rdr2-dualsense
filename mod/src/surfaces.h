@@ -29,6 +29,7 @@ public:
     void load(const fs::path& json);
     // a material seen for the first time is identified in the background (a few ms); until then: context
     std::string classify(uint32_t material, bool indoors, float submerged, float snow_level);
+    std::string classify_detail(uint32_t material, bool indoors, float submerged, float snow_level);
     // the label after `current` for this material (back to the identified one = untaught), saves, returns it
     std::string teach(uint32_t material, const std::string& current);
     bool taught(uint32_t material) const { return taught_.count(material) != 0; }
@@ -36,6 +37,7 @@ public:
 
     static std::string identify(uint32_t material);     // blocking search: "mud_soft_39" or ""
     static std::string label_for(const std::string& name);
+    static std::string detail_for(const std::string& name);
 
 private:
     void save() const;

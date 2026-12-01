@@ -40,9 +40,6 @@ public:
     static void apply_menu_idle(OutputState& out) {
         out.r2 = fx::off();
         out.l2 = fx::off();
-        out.has_rumble = true;
-        out.rumble_left = 0;
-        out.rumble_right = 0;
         out.has_lightbar = true;
         out.r = 0;
         out.g = 0;

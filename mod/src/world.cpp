@@ -311,18 +311,20 @@ void World::bind_limbs(int ped, Limb* limbs, int n, const char* const* names, in
     LOGI("%s: %d leg bones found", limbs == feet_ ? "player feet" : "horse hooves", found);
 }
 
-std::string World::classify_surface(uint32_t mat, int ped) {
+std::string World::classify_surface(uint32_t mat, int ped, bool detail) {
     bool indoors = nat::GET_INTERIOR_FROM_ENTITY(ped) != 0;
     float sub = nat::GET_ENTITY_SUBMERGED_LEVEL(ped);
-    return surfaces_.classify(mat, indoors, sub, indoors ? 0.0f : nat::GET_SNOW_LEVEL());
+    float snow = indoors ? 0.0f : nat::GET_SNOW_LEVEL();
+    return detail ? surfaces_.classify_detail(mat, indoors, sub, snow)
+                  : surfaces_.classify(mat, indoors, sub, snow);
 }
 
-std::string World::surface_at(float x, float y, float z, int ped, uint32_t* mat_out) {
+std::string World::surface_at(float x, float y, float z, int ped, uint32_t* mat_out, bool detail) {
     float gz = 0;
     nat::Hash mat = 0;
     nat::GET_GROUND_Z_AND_MATERIAL(x, y, z + 0.5f, &gz, &mat);
     if (mat_out) *mat_out = mat;
-    return classify_surface(mat, ped);
+    return classify_surface(mat, ped, detail);
 }
 
 // A foot that comes to rest in world space has just been planted: that is the step.
@@ -718,8 +720,9 @@ void World::greet(int pl, int me, float px, float py, const int* peds, int n, co
 void World::reset_session_state() {
     last_health_ = -1;
     last_me_ = 0;
-    mount_seen_ = was_on_mount_ = was_in_wagon_ = false;
+    mount_seen_ = was_on_mount_ = was_in_wagon_ = was_in_boat_ = was_in_train_ = false;
     air_time_ = horse_air_time_ = 0;
+    air_peak_vz_ = horse_air_peak_vz_ = 0;
     last_item_ = 0;
     care_until_ = skin_until_ = rein_until_ = 0;
     spurs_left_ = spur_frames_ = soothe_frames_ = 0;
@@ -734,7 +737,11 @@ void World::reset_session_state() {
     oar_last_t_[0] = oar_last_t_[1] = -10;
     boat_heading_ok_ = wagon_speed_ok_ = false;
     damaged_me_by_ = 0;
+    damaged_me_weapon_ = damaged_me_ammo_ = 0;
     damaged_me_t_ = -10;
+    last_ev_explosion_t_ = -10;
+    last_ev_exp_x_ = last_ev_exp_y_ = last_ev_exp_z_ = 0;
+    last_prompt_t_ = -10;
     reply_target_ = 0;
     reply_at_ = 0;
     greet_ = Greet::Idle;
@@ -749,7 +756,7 @@ void World::reset_session_state() {
     minigame_ = 0;
     mg_state_.clear();
     tile_at_ = 0;
-    was_climbing_ = was_door_ = false;
+    was_climbing_ = was_vaulting_ = was_door_ = false;
     explosion_on_ = false;
     gyro_pitch_mute_until_.store(0.0, std::memory_order_relaxed);
 }
@@ -967,10 +974,12 @@ void World::tick() {
     bool gold_health = IS_ATTRIBUTE_CORE_OVERPOWERED(me, 0) || IS_ATTRIBUTE_OVERPOWERED(me, 0);
     bool gold_stamina = IS_ATTRIBUTE_CORE_OVERPOWERED(me, 1) || IS_ATTRIBUTE_OVERPOWERED(me, 1);
     int raw_health = GET_ATTRIBUTE_CORE_VALUE(me, 0), raw_stamina = GET_ATTRIBUTE_CORE_VALUE(me, 1);
+    float norm_stam = clampv(_GET_PED_STAMINA_NORMALIZED(me), 0.0f, 1.0f);
+    s.stamina_norm = norm_stam;
     int hp = GET_ENTITY_HEALTH(me), hp_max = GET_ENTITY_MAX_HEALTH(me);
     int health_pct = hp_max > 0 ? clampv(hp * 100 / hp_max, 0, 100) : 100;
     s.health_core = gold_health ? 100 : health_pct;
-    s.stamina_core = gold_stamina ? 100 : raw_stamina;
+    s.stamina_core = gold_stamina ? 100 : std::min(raw_stamina, int(std::lround(norm_stam * 100.0f)));
     int cores_key = health_pct / 5 * 100000 + raw_health / 5 * 1000 + raw_stamina / 5 * 10 + gold_health * 2 + gold_stamina;
     if (cores_key != cores_logged_) {
         LOGD("health %d/%d (%d%%)%s, health core %d, stamina core %d%s", hp, hp_max, health_pct,
@@ -1007,7 +1016,9 @@ void World::tick() {
     if (horse) {
         s.mount_speed = GET_ENTITY_SPEED(horse);
         bool gold_h_stam = IS_ATTRIBUTE_CORE_OVERPOWERED(horse, 1) || IS_ATTRIBUTE_OVERPOWERED(horse, 1);
-        s.mount_stamina = gold_h_stam ? 100 : GET_ATTRIBUTE_CORE_VALUE(horse, 1);
+        float norm_h_stam = clampv(_GET_PED_STAMINA_NORMALIZED(horse), 0.0f, 1.0f);
+        s.mount_stamina_norm = norm_h_stam;
+        s.mount_stamina = gold_h_stam ? 100 : std::min(GET_ATTRIBUTE_CORE_VALUE(horse, 1), int(std::lround(norm_h_stam * 100.0f)));
         s.mount_pitch = GET_ENTITY_ROTATION(horse).x;
         s.mount_agitation = clampv(GET_PED_MOTIVATION(horse, 3, 0), 0.0f, 1.0f);
         s.horse_wade = GET_ENTITY_SUBMERGED_LEVEL(horse);
@@ -1028,14 +1039,19 @@ void World::tick() {
         if (!s.halted && !horse_swims) {
             bool h_air = IS_ENTITY_IN_AIR(horse) || IS_PED_FALLING(horse);
             double hdt = s.time - last_tick_;
-            if (h_air && hdt > 0 && hdt < 0.1) horse_air_time_ += hdt;
-            if (!h_air) {
-                if (horse_air_time_ > 0.28)
-                    ev.push_back({WorldEvent::Land, 0, clampv(float(horse_air_time_) / 1.0f, 0.4f, 1.0f), s.horse_surface});
+            if (h_air) {
+                float hvz = -GET_ENTITY_VELOCITY(horse).z;
+                if (hvz > horse_air_peak_vz_) horse_air_peak_vz_ = hvz;
+                if (hdt > 0 && hdt < 0.1) horse_air_time_ += hdt;
+            } else {
+                if (horse_air_time_ > 0.24 || horse_air_peak_vz_ > 3.0f)
+                    ev.push_back({WorldEvent::Land, 0, landing_strength(horse_air_time_, horse_air_peak_vz_, true), s.horse_surface});
                 horse_air_time_ = 0;
+                horse_air_peak_vz_ = 0;
             }
         } else {
             horse_air_time_ = 0;
+            horse_air_peak_vz_ = 0;
         }
         if (horse != hooves_horse_) {
             hooves_horse_ = horse;
@@ -1074,12 +1090,17 @@ void World::tick() {
     if (!horse) {
         horse_swim_was_ = false;
         horse_air_time_ = 0;
+        horse_air_peak_vz_ = 0;
     }
     s.in_train = IS_PED_IN_ANY_TRAIN(me);
     s.in_boat = IS_PED_IN_ANY_BOAT(me);
     s.in_vehicle = IS_PED_IN_ANY_VEHICLE(me);
     s.speed = GET_ENTITY_SPEED(me);
     s.carrying = IS_PED_CARRYING_SOMETHING(me);
+    s.on_fire = IS_ENTITY_ON_FIRE(me);
+    s.grappling = GET_PED_IS_GRAPPLING(me);
+    s.grapple_state = s.grappling ? GET_PED_GRAPPLE_STATE(me) : 0;
+    s.hogtying = IS_PED_HOGTYING(me);
     s.can_quickdraw = !s.armed && !s.blocked && !s.on_mount && !s.in_vehicle && !s.in_train && !s.in_boat &&
                       !s.swimming && !s.carrying && !s.aiming && !IS_PED_IN_MELEE_COMBAT(me);
     // mounting / dismounting a horse or climbing onto / off a wagon (excluding trains and boats)
@@ -1164,9 +1185,25 @@ void World::tick() {
                 ev.push_back({WorldEvent::Life, 0.0f, 0.75f, "wagon_dismount"});
                 LOGD("dismounted wagon / vehicle");
             }
+            if (s.in_boat && !was_in_boat_) {
+                ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "boat_board"});
+                LOGD("boarded boat");
+            } else if (!s.in_boat && was_in_boat_ && !IS_PED_RAGDOLL(me)) {
+                ev.push_back({WorldEvent::Life, 0.0f, 0.75f, "boat_leave"});
+                LOGD("left boat");
+            }
+            if (s.in_train && !was_in_train_) {
+                ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "train_board"});
+                LOGD("boarded train");
+            } else if (!s.in_train && was_in_train_ && !s.swimming && !IS_PED_RAGDOLL(me)) {
+                ev.push_back({WorldEvent::Life, 0.0f, 0.75f, "train_leave"});
+                LOGD("left train");
+            }
         }
         was_on_mount_ = s.on_mount;
         was_in_wagon_ = in_wagon;
+        was_in_boat_ = s.in_boat;
+        was_in_train_ = s.in_train;
         mount_seen_ = true;
     } else {
         mount_seen_ = false;
@@ -1223,24 +1260,32 @@ void World::tick() {
             foot_plants_ = 0;
             foot_stat_t_ = s.time;
         }
-        bool air =IS_ENTITY_IN_AIR(me) || IS_PED_FALLING(me);
+        bool air = IS_ENTITY_IN_AIR(me) || IS_PED_FALLING(me);
         double dt = s.time - last_tick_;
-        if (air && dt > 0 && dt < 0.1) air_time_ += dt;
-        if (!air) {
-            if (air_time_ > 0.3) {
+        if (air) {
+            if (falling > air_peak_vz_) air_peak_vz_ = falling;
+            if (dt > 0 && dt < 0.1) air_time_ += dt;
+        } else {
+            if (air_time_ > 0.25 || air_peak_vz_ > 3.2f) {
                 Vector3 c = GET_ENTITY_COORDS(me);
-                ev.push_back({WorldEvent::Land, 0, clampv(float(air_time_) / 1.2f, 0.3f, 1.0f), surface_at(c.x, c.y, c.z, me)});
+                ev.push_back({WorldEvent::Land, 0, landing_strength(air_time_, air_peak_vz_, false), surface_at(c.x, c.y, c.z, me)});
             }
             air_time_ = 0;
+            air_peak_vz_ = 0;
         }
-        bool climbing = IS_PED_CLIMBING(me) || IS_PED_VAULTING(me);
-        if (climbing && !was_climbing_) ev.push_back({WorldEvent::Climb, 0, 1, ""});
+        bool climbing = IS_PED_CLIMBING(me);
+        bool vaulting = !climbing && IS_PED_VAULTING(me);
+        if (climbing && !was_climbing_) ev.push_back({WorldEvent::Climb, 0, 1, "climb"});
+        if (vaulting && !was_vaulting_) ev.push_back({WorldEvent::Climb, 0, 1, "vault"});
         was_climbing_ = climbing;
+        was_vaulting_ = vaulting;
         bool door = IS_PED_OPENING_DOOR(me);
         if (door && !was_door_) ev.push_back({WorldEvent::Door, 0.3f, 1, ""});
         was_door_ = door;
     } else {
         air_time_ = 0;
+        air_peak_vz_ = 0;
+        was_climbing_ = was_vaulting_ = was_door_ = false;
     }
 
     // --- world ---
@@ -1265,7 +1310,7 @@ void World::tick() {
     // vehicles, Molotovs, explosive rounds, lightning strikes). One check per frame; only a new one is examined: its
     // kind (by explosion tag), how far (nested spheres) and which side (spheres left / right of the camera). ---
     if (IS_EXPLOSION_IN_SPHERE(-1, pos.x, pos.y, pos.z, 150.0f)) {
-        if (!explosion_on_ && s.time - explosion_t_ > 0.4) {
+        if (!explosion_on_ && s.time - explosion_t_ > 0.4 && s.time - last_ev_explosion_t_ > 0.45) {
             auto any = [&](std::initializer_list<int> tags) {
                 for (int t : tags)
                     if (IS_EXPLOSION_IN_SPHERE(t, pos.x, pos.y, pos.z, 150.0f)) return true;
@@ -1303,28 +1348,43 @@ void World::tick() {
     Ped melee_target = GET_MELEE_TARGET_FOR_PED(me);
     // --- single pass over the game's AI event queue (damage, horse care, looting, carrying) ---
     {
-        static const Hash kDamaged = 0x18010D37;      // EVENT_ENTITY_DAMAGED: [0] victim, [1] attacker
-        static const Hash kCalmPed = 0x89AB08C3;      // calmer, mount, calm type, fully calmed
-        static const Hash kPrompt = 0x52AE9189;       // EVENT_PLAYER_PROMPT_TRIGGERED: [0] prompt type (49 brush, 50 feed)
-        static const Hash kCalcLoot = 0x834F764A;     // EVENT_CALCULATE_LOOT: [23] looter, [24] looted entity
-        static const Hash kLoot = 0xA5E4EAF7;         // EVENT_LOOT: [26] looter, [29] herb (non-zero = a plant)
-        static const Hash kLootDone = 0x52063E5B;     // EVENT_LOOT_COMPLETE: [0] looter, [1] entity, [2] success
-        static const Hash kPickup = 0xD7092502;       // EVENT_PICKUP_CARRIABLE: [0] carrier, [2] taken from a horse
-        static const Hash kStow = 0x4086BF1A;         // EVENT_PLACE_CARRIABLE_ONTO_PARENT: [0] player, [2] horse
+        static const Hash kDamaged = 0x18010D37;        // EVENT_ENTITY_DAMAGED: [0] victim, [1] attacker, [2] weapon, [3] ammo
+        static const Hash kCalmPed = 0x89AB08C3;        // calmer, mount, calm type, fully calmed
+        static const Hash kPrompt = 0x52AE9189;         // EVENT_PLAYER_PROMPT_TRIGGERED: [0] prompt type (30 study, 34 track, 49 brush, 50 feed)
+        static const Hash kCalcLoot = 0x834F764A;       // EVENT_CALCULATE_LOOT: [23] looter, [24] looted entity
+        static const Hash kLoot = 0xA5E4EAF7;           // EVENT_LOOT: [26] looter, [29] herb (non-zero = a plant)
+        static const Hash kLootPlantStart = 0xC649563F; // EVENT_LOOT_PLANT_START: [0] behavior (0 = loot, 1 = eat)
+        static const Hash kLootDone = 0x52063E5B;       // EVENT_LOOT_COMPLETE: [0] looter, [1] entity, [2] success
+        static const Hash kPickup = 0xD7092502;         // EVENT_PICKUP_CARRIABLE: [0] carrier, [2] taken from a horse
+        static const Hash kStow = 0x4086BF1A;           // EVENT_PLACE_CARRIABLE_ONTO_PARENT: [0] player, [2] horse
+        static const Hash kHorseBroken = 0xCA9EF433;    // EVENT_HORSE_BROKEN: [0] rider, [1] horse, [2] type (0 start/calm, 1+ broken)
+        static const Hash kBuckedOff = 0x61A674E4;      // EVENT_BUCKED_OFF: [0] rider, [1] mount
+        static const Hash kHitchAnimal = 0x817E147F;    // EVENT_HITCH_ANIMAL: [0] actor, [1] mount, [2] isHitched
+        static const Hash kReviveEntity = 0x6A5A17E5;   // EVENT_REVIVE_ENTITY: [0] victim, [1] reviver, [2] item
+        static const Hash kEntityHogtied = 0x79F3063B;  // EVENT_ENTITY_HOGTIED: [0] victim, [1] hogtier
+        static const Hash kContainerInter = 0x7D1EF05A; // EVENT_CONTAINER_INTERACTION: [0] searcher, [1] entity, [3] isClosed
+        static const Hash kEntityExplosion = 0x11A2B93C;// EVENT_ENTITY_EXPLOSION: [0] ped, [2] weapon, [3..5] x, y, z
         int n_ev = GET_NUMBER_OF_EVENTS(0);
         for (int i = 0; i < n_ev; ++i) {
             Hash type = GET_EVENT_AT_INDEX(0, i);
             alignas(8) uint64_t d[36] = {};
             auto slot = [&](int k) { return int(uint32_t(d[k])); };
+            auto u32 = [&](int k) { return uint32_t(d[k]); };
+            auto f32 = [&](int k) { uint32_t u = uint32_t(d[k]); float v = 0; std::memcpy(&v, &u, 4); return std::isfinite(v) ? v : 0.0f; };
             auto life = [&](const char* what) { ev.push_back({WorldEvent::Life, 0, 1, what}); };
             if (type == kDamaged) {
                 if (!GET_EVENT_DATA(0, i, d, 9)) continue;
                 const int victim = slot(0), by = slot(1);
                 if (victim == me) {
+                    const uint32_t wh = u32(2), ah = u32(3);
                     if (log::debug_enabled() && s.time - damaged_me_t_ > 0.3)
-                        LOGD("damage event: Arthur hurt by %s", !by ? "nothing (fall, fire...)" : by == me ? "himself"
-                             : !DOES_ENTITY_EXIST(by) || !IS_ENTITY_A_PED(by) ? "an object" : IS_PED_HUMAN(by) ? "a person" : "an animal");
+                        LOGD("damage event: Arthur hurt by %s (weapon 0x%08X, ammo 0x%08X)",
+                             !by ? "nothing (fall, fire...)" : by == me ? "himself"
+                             : !DOES_ENTITY_EXIST(by) || !IS_ENTITY_A_PED(by) ? "an object" : IS_PED_HUMAN(by) ? "a person" : "an animal",
+                             wh, ah);
                     damaged_me_by_ = by;
+                    damaged_me_weapon_ = wh;
+                    damaged_me_ammo_ = ah;
                     damaged_me_t_ = s.time;
                 } else if (by == me && victim) {
                     hit_by_me_t_[victim] = s.time;
@@ -1333,12 +1393,71 @@ void World::tick() {
                 if (!GET_EVENT_DATA(0, i, d, 4) || slot(0) != me) continue;
                 LOGD("horse calmed (type %d, fully %d)", slot(2), slot(3));
                 ev.push_back({WorldEvent::Horse, 0, slot(2) >= 3 ? 1.0f : 0.7f, "calm"});
+            } else if (type == kHorseBroken) {
+                if (!GET_EVENT_DATA(0, i, d, 3) || slot(0) != me) continue;
+                const bool done = slot(2) != 0;
+                ev.push_back({WorldEvent::Horse, 0, done ? 1.0f : 0.75f, done ? "tame_done" : "tame_struggle"});
+                LOGD("horse broken event: type %d", slot(2));
+            } else if (type == kBuckedOff) {
+                if (!GET_EVENT_DATA(0, i, d, 3) || slot(0) != me) continue;
+                ev.push_back({WorldEvent::Horse, 0, 1.0f, "buck_off"});
+                LOGD("bucked off horse");
+            } else if (type == kHitchAnimal) {
+                if (!GET_EVENT_DATA(0, i, d, 4) || slot(0) != me) continue;
+                const bool hitched = slot(2) != 0;
+                ev.push_back({WorldEvent::Horse, 0, 0.85f, hitched ? "hitch" : "unhitch"});
+                LOGD("horse %s", hitched ? "hitched" : "unhitched");
+            } else if (type == kReviveEntity) {
+                if (!GET_EVENT_DATA(0, i, d, 3) || slot(1) != me) continue;
+                ev.push_back({WorldEvent::Horse, 0, 1.0f, "revive"});
+                LOGD("revived entity %d (item 0x%08X)", slot(0), u32(2));
+            } else if (type == kEntityHogtied) {
+                if (!GET_EVENT_DATA(0, i, d, 3) || slot(1) != me) continue;
+                life("hogtie_done");
+                LOGD("hogtied entity %d", slot(0));
+            } else if (type == kContainerInter) {
+                if (!GET_EVENT_DATA(0, i, d, 4) || slot(0) != me) continue;
+                const bool closed = slot(3) != 0;
+                life(closed ? "container_close" : "container_open");
+                LOGD("container interaction (closed=%d)", int(closed));
+            } else if (type == kEntityExplosion) {
+                if (!GET_EVENT_DATA(0, i, d, 6)) continue;
+                const float ex = f32(3), ey = f32(4), ez = f32(5);
+                const float dx = ex - pos.x, dy = ey - pos.y, dz = ez - pos.z;
+                const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+                if (dist <= 150.0f) {
+                    const float dprev = std::sqrt((ex - last_ev_exp_x_) * (ex - last_ev_exp_x_) +
+                                                  (ey - last_ev_exp_y_) * (ey - last_ev_exp_y_) +
+                                                  (ez - last_ev_exp_z_) * (ez - last_ev_exp_z_));
+                    if (s.time - last_ev_explosion_t_ > 0.15 || dprev > 2.0f) {
+                        static const uint32_t kMolotovW = joaat("WEAPON_THROWN_MOLOTOV"),
+                                              kFireBottleW = joaat("WEAPON_THROWN_FIRE_BOTTLE"),
+                                              kFireArrowW = joaat("WEAPON_BOW_FIRE_ARROW");
+                        const uint32_t wh = u32(2);
+                        const char* kind = (wh == kMolotovW || wh == kFireBottleW || wh == kFireArrowW) ? "fire"
+                                         : (wh != 0 && dist < 45.0f && GET_WEAPONTYPE_GROUP(wh) != joaat("GROUP_THROWN")) ? "small"
+                                         : "blast";
+                        float strength = dist <= 6 ? 1.0f : dist <= 15 ? 0.8f : dist <= 35 ? 0.55f : dist <= 80 ? 0.35f : 0.2f;
+                        float pan = dist <= 6 ? 0.0f : pan_to(ex, ey, cam, pos.x, pos.y);
+                        ev.push_back({WorldEvent::Explosion, pan, strength, kind});
+                        last_ev_explosion_t_ = explosion_t_ = s.time;
+                        last_ev_exp_x_ = ex; last_ev_exp_y_ = ey; last_ev_exp_z_ = ez;
+                        LOGD("explosion event: %s at %.1f m, side %+.1f (weapon 0x%08X)", kind, dist, pan, wh);
+                    }
+                }
             } else if (type == kPrompt) {
-                if (!GET_EVENT_DATA(0, i, d, 10) || (slot(0) != 49 && slot(0) != 50)) continue;
-                care_ = slot(0) == 49 ? "brush" : "feed";
-                care_start_ = s.time;
-                care_until_ = s.time + 25;
-                LOGD("horse care: %s", care_.c_str());
+                if (!GET_EVENT_DATA(0, i, d, 10)) continue;
+                int ptype = slot(0);
+                if (ptype == 49 || ptype == 50) {
+                    care_ = ptype == 49 ? "brush" : "feed";
+                    care_start_ = s.time;
+                    care_until_ = s.time + 25;
+                    LOGD("horse care: %s", care_.c_str());
+                } else if ((ptype == 30 || ptype == 34) && s.time - last_prompt_t_ > 0.5) {
+                    last_prompt_t_ = s.time;
+                    life(ptype == 30 ? "study" : "track");
+                    LOGD("prompt triggered: %s (type %d)", ptype == 30 ? "study" : "track", ptype);
+                }
             } else if (type == kCalcLoot) {
                 d[1] = 10;
                 d[12] = 10;
@@ -1347,11 +1466,17 @@ void World::tick() {
                 if (target_ent && GET_IS_ANIMAL(target_ent)) {
                     skin_until_ = s.time + 15;
                     LOGD("skinning");
-                } else if (!target_ent && s.time - pluck_t_ > 1.8) {
-                    // Herb / plant composite loot has no animal/ped entity in slot 24
-                    pluck_t_ = s.time;
-                    life("pluck");
-                    LOGD("herb / plant looted (calc_loot)");
+                }
+            } else if (type == kLootPlantStart) {
+                if (GET_EVENT_DATA(0, i, d, 2)) {
+                    if (slot(0) == 0 && s.time - pluck_t_ > 1.8) {
+                        pluck_t_ = s.time;
+                        life("pluck");
+                        LOGD("herb gather started (event_loot_plant_start)");
+                    } else if (slot(0) == 1) {
+                        life("bite");
+                        LOGD("herb eaten directly (event_loot_plant_start)");
+                    }
                 }
             } else if (type == kLoot) {
                 d[1] = 10;
@@ -1359,7 +1484,7 @@ void World::tick() {
                 if (GET_EVENT_DATA(0, i, d, 36) && slot(26) == me && slot(29) != 0 && s.time - pluck_t_ > 1.8) {
                     pluck_t_ = s.time;
                     life("pluck");
-                    LOGD("herb looted (event_loot herb=%08X)", unsigned(slot(29)));
+                    LOGD("herb looted (event_loot herb=%08X)", u32(29));
                 }
             } else if (type == kLootDone) {
                 if (GET_EVENT_DATA(0, i, d, 3) && slot(0) == me && s.time < skin_until_) {
@@ -1452,7 +1577,8 @@ void World::tick() {
     s.melee_ko = melee_ko_;
     // a hit only when something really hit: an attacker, a game damage event (fire/poison/drowning), a fall, or a
     // real chunk of health. Small passive drops without EVENT_ENTITY_DAMAGED are core/tonic drain - not hits.
-    if (hurt && !attacker && !damage_now && !IS_PED_FALLING(me) && !IS_PED_RAGDOLL(me)) {
+    if (hurt && !attacker && !damage_now && !IS_PED_FALLING(me) && !IS_PED_RAGDOLL(me) && !s.on_fire &&
+        !IS_PED_SWIMMING_UNDER_WATER(me)) {
         if (last_health_ - health < std::max(1, hp_max * 2 / 100)) {
             LOGD("health %d -> %d: drain, not a hit", last_health_, health);
             hurt = false;
@@ -1460,15 +1586,15 @@ void World::tick() {
     }
     if (hurt) {
         float amount = clampv(float(last_health_ - health) / 40.0f, 0.15f, 1.0f);
-        WorldEvent e{WorldEvent::Damage, 0, amount, "bullet"};
+        const uint32_t dmg_w = damage_now ? damaged_me_weapon_ : 0;
+        const uint32_t dmg_g = dmg_w ? GET_WEAPONTYPE_GROUP(dmg_w) : 0;
+        std::string cause = classify_damage_cause(attacker != 0, attacker && IS_PED_HUMAN(attacker), attacker_dist,
+                                                  dmg_w, dmg_g, s.on_fire, IS_PED_SWIMMING_UNDER_WATER(me),
+                                                  IS_PED_FALLING(me) || IS_PED_RAGDOLL(me));
+        WorldEvent e{WorldEvent::Damage, 0, amount, cause};
         if (attacker) {
             Vector3 q = GET_ENTITY_COORDS(attacker);
             e.pan = pan_to(q.x, q.y, cam, pos.x, pos.y);
-            e.cause = !IS_PED_HUMAN(attacker) ? "animal" : (attacker_dist < 3.0f ? "melee" : "bullet");
-        } else if (IS_PED_FALLING(me) || IS_PED_RAGDOLL(me)) {
-            e.cause = "fall";
-        } else {
-            e.cause = "other";
         }
         ev.push_back(e);
     }
@@ -1710,7 +1836,7 @@ void World::tick() {
         Entity who = horse ? horse : me;
         Vector3 c = GET_ENTITY_COORDS(who);
         uint32_t mat = 0;
-        std::string now_label = surface_at(c.x, c.y, c.z, who, &mat);
+        std::string now_label = surface_at(c.x, c.y, c.z, who, &mat, false);
         std::string name = surfaces_.name_of(mat);
         if (name.empty()) {
             char hex[16];
