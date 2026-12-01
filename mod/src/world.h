@@ -80,6 +80,17 @@ struct GameSnapshot {
     int melee_hits = 0;
     int melee_ko = 0;              // counter: melee knockouts / final blows
     bool melee_target_near = false;
+    bool in_cover = false;
+    bool leading_horse = false;
+    bool on_ladder = false;
+    bool sliding = false;
+    bool horse_braking = false;
+    float horse_brake_decel = 0.0f;
+    bool in_steamboat = false;
+    int carry_kind = 0;            // 0 none, 1 human/body, 2 animal/carcass, 3 object/supply
+    float wind_speed = 0.0f;
+    float wind_pan = 0.0f;
+    float train_accel = 0.0f;      // -1..+1 (braking..accelerating)
     double time = 0;
 };
 
@@ -154,6 +165,22 @@ public:
         const float vel_term = clampv(peak_fall_vz / (horse ? 11.0f : 12.0f), 0.0f, 1.0f);
         const float lo = horse ? 0.35f : 0.25f;
         return clampv(std::max(time_term, vel_term), lo, 1.0f);
+    }
+    static inline float carry_weight_scale(int carry_kind) {
+        if (carry_kind == 1) return 1.35f;   // human body
+        if (carry_kind == 2) return 1.15f;   // animal carcass
+        if (carry_kind == 3) return 0.90f;   // object / supply
+        return 1.0f;
+    }
+    static inline float injury_heartbeat_bpm(int health_core) {
+        if (health_core >= 40) return 0.0f;
+        float t = clampv(float(40 - std::max(0, health_core)) / 40.0f, 0.0f, 1.0f);
+        return 58.0f + (130.0f - 58.0f) * t;
+    }
+    static inline float injury_heartbeat_gain(int health_core) {
+        if (health_core >= 40) return 0.0f;
+        float t = clampv(float(40 - std::max(0, health_core)) / 40.0f, 0.0f, 1.0f);
+        return 0.18f + (0.85f - 0.18f) * t;
     }
     static std::string classify_damage_cause(bool has_attacker, bool attacker_human, float attacker_dist,
                                              uint32_t weapon_hash, uint32_t weapon_group,
@@ -278,6 +305,17 @@ private:
     int last_me_ = 0;
     bool was_loading_ = false;
     bool was_climbing_ = false, was_vaulting_ = false, was_door_ = false;
+    bool was_in_cover_ = false, was_diving_ = false;
+    bool was_camera_shutter_ = false;
+    double last_binoc_zoom_t_ = -10.0;
+    bool whistle_down_ = false, whistle_long_sent_ = false;
+    double whistle_down_t_ = 0.0;
+    double last_mount_t_ = -10.0;
+    float prev_mount_speed_ = 0.0f, prev_veh_speed_ = 0.0f, prev_train_speed_ = 0.0f;
+    bool horse_rearing_ = false;
+    double last_horse_bump_t_ = -10.0, last_wagon_crash_t_ = -10.0;
+    double train_veh_poll_t_ = -10.0;
+    float near_train_veh_dist_ = -1.0f, near_train_veh_speed_ = 0.0f, near_train_veh_pan_ = 0.0f;
     float step_strength_ = 1;
     float last_step_t_ = 0;
     // teaching note

@@ -322,8 +322,16 @@ EngineFrame WeaponEngine::update(const InputState& in, const GameHints& g) {
     if (kind_ == "bow") blk = update_bow(raw, now, f);
     else if (kind_ == "auto") blk = update_auto(raw, now, f);
     else if (kind_ == "melee") blk = update_melee(raw, pressed, now, f, g);
-    else if (kind_ == "tension") blk = update_tension(raw, pressed, now, f, g);
-    else if (kind_ == "tool") blk = fx::off();
+    else if (kind_ == "tension") blk = update_tension(in, pressed, now, f, g);
+    else if (kind_ == "tool") {
+        if (id_.rfind("WEAPON_KIT_CAMERA", 0) == 0 && (l2_ >= kAimRaw || (g.valid && !g.hip_fire))) {
+            blk = fx::weapon(4, 6, 3);
+            if (!g.valid && prev_raw_ < cal_.raw_at(5) && raw >= cal_.raw_at(5))
+                play(f, "camera_shutter", 0.8f);
+        } else {
+            blk = fx::off();
+        }
+    }
     else blk = update_gun(raw, now, f, g);
     if (kind_ == "gun" && in_game_ && !last_dry_) {    // the recoil, whenever the game's shot came
         double kdt = now - kick_t_;
@@ -927,8 +935,8 @@ fx::Block WeaponEngine::update_melee(int raw, uint32_t pressed, double now, Engi
 // ---------------- lasso / fishing ----------------
 // Fishing, from the game's own fishing task. On a controller R2 casts and strikes, L2 grips the rod and the
 // reel is the right stick - so L2 carries the line: its tension, the fish's surges, the strain before it snaps.
-fx::Block WeaponEngine::update_fishing(int raw, double now, EngineFrame& f, const GameHints& g) {
-    (void)raw;
+fx::Block WeaponEngine::update_fishing(const InputState& in, double now, EngineFrame& f, const GameHints& g) {
+    const int raw = in.r2;
     const FishingState& fs = g.fishing;
     int st = fs.active ? fs.state : 0;
     double dt = now - fish_t_;
@@ -951,12 +959,19 @@ fx::Block WeaponEngine::update_fishing(int raw, double now, EngineFrame& f, cons
             play(f, "fish_landed", clampv(0.5f + fs.weight_lb / 20.0f, 0.5f, 1.0f));
             next_flop_ = now + 0.6;
             flop_until_ = now + clampv(3.0 + fs.weight_lb / 4.0, 3.0, 8.0);
+        } else if (was == 12 && st != 12) {                                   // released / stowed
+            play(f, "fish_release", 0.7f);
         } else if (was == 7) {                                                // gone: snapped, or it threw the hook
             play(f, fish_peak_ > 0.85f ? "line_snap" : "line_slack");
         }
     }
+    const float w_scale = fs.weight_lb > 0 ? clampv(std::pow(fs.weight_lb / 15.0f, 0.65f), 0.25f, 1.0f) : 0.6f;
     // a fish takes the bait while the line waits (and the nibbles before, if the game shows them)
     bool waiting = st == 6 || st == 10;
+    if (waiting && raw - prev_raw_ > 35 && now >= next_lure_twitch_) {
+        next_lure_twitch_ = now + 0.35;
+        play(f, "lure_twitch", 0.55f);
+    }
     bool bite = waiting && fs.weight_lb > 0;
     if (bite && !fish_bite_) {
         play(f, "fish_bite");
@@ -972,26 +987,66 @@ fx::Block WeaponEngine::update_fishing(int raw, double now, EngineFrame& f, cons
     if (st == 7) {
         fish_peak_ = std::max(fish_peak_ * std::exp(-float(dt) / 0.8f), fs.tension);
         if (fs.tension > 0.85f) f.l2 = fx::vibration(0, 8, 30);              // about to snap: ease off!
-        else f.l2 = fx::feedback(0, clampv(int(1 + std::lround(fs.tension * 7)), 1, 8));
+        else f.l2 = fx::feedback(0, clampv(int(1 + std::lround(fs.tension * (7.0f + std::max(0.0f, w_scale - 0.5f) * 2.0f))), 1, 8));
         if (fs.struggle > 0.5f && now >= next_surge_) {                       // it fights: surges to its side
             next_surge_ = now + rng_.range(0.22f, 0.6f);
-            Cue c = cue("fish_tug", 0.45f + 0.55f * fs.tension);
+            Cue c = cue("fish_tug", clampv((0.40f + 0.50f * fs.tension) * (0.75f + 0.35f * w_scale), 0.35f, 1.0f));
             if (fs.side >= 0) {
                 c.has_pan = true;
                 c.pan = clampv((fs.side - 0.5f) * 2.0f, -1.0f, 1.0f);
             }
             f.cues.push_back(c);
         }
-        if (fs.reel > 0.02f) {                                                // the spool clicks as you reel
-            reel_acc_ += float(dt) * 16.0f * std::min(1.0f, fs.reel);
-            if (reel_acc_ >= 1) {
-                reel_acc_ -= 1;
-                play(f, "reel_click", 0.3f + 0.3f * fs.tension);
-            }
-        }
     } else if (st == 12 && now < flop_until_ && now >= next_flop_) {          // flapping in your hand
         next_flop_ = now + rng_.range(0.45f, 1.2f);
         play(f, "fish_flop", rng_.range(0.5f, 0.9f));
+    }
+    // Ratchet clicks while retrieving the lure (state 6/10) or fighting a hooked fish (state 7).
+    // Track R3 angle directly at 250 Hz so even very slow turns emit distinct clicks, with fs.reel fallback for Hold-to-Reel.
+    const bool can_reel = waiting || st == 7;
+    auto emit_reel_click = [&]() {
+        Cue rc = cue("reel_click", st == 7 ? (0.65f + 0.35f * fs.tension) : 0.65f);
+        rc.has_pan = true;
+        rc.pan = 0.35f;
+        f.cues.push_back(rc);
+    };
+    if (can_reel) {
+        const float dx = float(in.rx - 128) / 127.0f;
+        const float dy = float(in.ry - 128) / 127.0f;
+        const float mag = std::hypot(dx, dy);
+        if (mag > 0.35f) {
+            const float ang = std::atan2(dy, dx);
+            if (reel_angle_ok_) {
+                float d = ang - reel_angle_prev_;
+                while (d > kPi) d -= 2.0f * kPi;
+                while (d < -kPi) d += 2.0f * kPi;
+                if (std::fabs(d) > 0.004f) reel_angle_acc_ += std::fabs(d);
+                constexpr float kToothRad = kPi / 12.0f;   // 15 deg -> 24 crisp clicks per full R3 revolution
+                while (reel_angle_acc_ >= kToothRad) {
+                    reel_angle_acc_ -= kToothRad;
+                    reel_stick_t_ = now;
+                    if (now - last_reel_click_t_ >= 0.026) {
+                        last_reel_click_t_ = now;
+                        emit_reel_click();
+                    }
+                }
+            }
+            reel_angle_prev_ = ang;
+            reel_angle_ok_ = true;
+        } else {
+            reel_angle_ok_ = false;
+        }
+        if ((now - reel_stick_t_ > 0.25) && fs.reel > 0.005f) {
+            reel_acc_ += float(dt) * (st == 7 ? 20.0f : 16.0f) * std::min(1.0f, fs.reel);
+            while (reel_acc_ >= 1.0f) {
+                reel_acc_ -= 1.0f;
+                emit_reel_click();
+            }
+        }
+    } else {
+        reel_angle_ok_ = false;
+        reel_angle_acc_ = 0.0f;
+        reel_acc_ = 0.0f;
     }
     // R2: progressively heavier while loading the cast, crisp pulse on release, then strike on bite
     if (now < cast_pulse_until_) return fx::vibration(0, 5, 24);
@@ -1011,8 +1066,9 @@ fx::Block WeaponEngine::update_fishing(int raw, double now, EngineFrame& f, cons
     return fx::off();
 }
 
-fx::Block WeaponEngine::update_tension(int raw, uint32_t pressed, double now, EngineFrame& f, const GameHints& g) {
-    if (g.valid && id_ == "WEAPON_FISHINGROD") return update_fishing(raw, now, f, g);
+fx::Block WeaponEngine::update_tension(const InputState& in, uint32_t pressed, double now, EngineFrame& f, const GameHints& g) {
+    if (g.valid && id_ == "WEAPON_FISHINGROD") return update_fishing(in, now, f, g);
+    const int raw = in.r2;
     const json& tn = tension_;
     auto jerk_gap = [&]() {
         auto v = jints(tn, "jerk_every_ms");
@@ -1028,10 +1084,14 @@ fx::Block WeaponEngine::update_tension(int raw, uint32_t pressed, double now, En
             lasso_prev_ = g.lasso_pull;
             play(f, jstr(tn, "catch"));
         } else if (!g.lasso_attached && state_ == "tethered") {
+            if (lasso_prev_ > 0.35f)
+                play(f, "lasso_snap", clampv(0.55f + lasso_prev_ * 0.45f, 0.5f, 1.0f));
             state_ = "thrown";
             shot_t_ = now - 0.80;
             lasso_saw_unready_ = false;
             lasso_prev_ = 0;
+        } else if (g.lasso_attached && state_ == "tethered" && lasso_prev_ - g.lasso_pull > 0.45f) {
+            play(f, "lasso_snap", 0.7f);
         }
     }
     if (state_ == "ready") {

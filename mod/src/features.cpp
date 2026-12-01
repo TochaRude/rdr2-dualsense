@@ -220,6 +220,10 @@ void Features::horse(const GameSnapshot& g, double now, std::vector<Cue>& cues, 
         }
     }
     prev_agitation_ = g.mount_agitation;
+    if (g.horse_braking && horse_gain_ > 0 && now >= next_horse_brake_) {
+        next_horse_brake_ = now + 0.14;
+        cues.push_back(make("horse_brake", horse_gain_ * (0.65f + 0.65f * g.horse_brake_decel)));
+    }
     // the triggers feel the gait while riding unarmed
     if (triggers_on_ && !weapon_active && riding_pulse_ > 0 && stride_hz > 0.8f && !g.aiming) {
         int hz = clampv(int(std::lround(stride_hz * float(beats) / 2)), 1, 8);
@@ -242,6 +246,11 @@ void Features::transport(const GameSnapshot& g, double now, std::vector<Cue>& cu
             // the rear bogie crosses the same joint ~10 m later
             delayed_.push_back({now + 10.0 / std::max(2.0f, g.speed), make("rail_clack", gain * 0.8f)});
         }
+        if (std::fabs(g.train_accel) > 0.25f && now >= next_train_accel_) {
+            next_train_accel_ = now + 0.28;
+            cues.push_back(make(g.train_accel > 0 ? "train_accel" : "train_brake",
+                                train_gain_ * clampv(std::fabs(g.train_accel), 0.3f, 1.0f)));
+        }
     } else if (g.in_vehicle && !g.in_train && !g.in_boat) {
         if (g.speed > 1.5f && now >= next_rut_) {
             next_rut_ = now + rng_.range(0.4f, 2.5f) / clampv(g.speed / 5.0f, 0.5f, 3.0f);
@@ -259,6 +268,10 @@ void Features::transport(const GameSnapshot& g, double now, std::vector<Cue>& cu
             cues.push_back(bc);
         }
     } else if (g.in_boat) {
+        if (g.in_steamboat && now >= next_steamboat_) {
+            next_steamboat_ = now + 0.25;
+            cues.push_back(make("steamboat_hum", train_gain_ * clampv(0.45f + g.speed / 12.0f, 0.45f, 0.95f)));
+        }
         if (now >= next_boat_wave_) {
             float pace = clampv(0.6f + g.speed / 4.0f, 0.6f, 2.2f);
             next_boat_wave_ = now + rng_.range(1.4f, 2.8f) / pace;
@@ -425,10 +438,11 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
     if (!g.halted) for (auto& e : events) {
         if (e.type == WorldEvent::Damage && damage_gain_ > 0) {
             std::string name = e.cause == "melee" ? "hit_melee" : e.cause == "animal" ? "hit_animal"
+                             : e.cause == "predator_maul" ? "predator_maul"
                              : e.cause == "fall" ? "hit_fall" : e.cause == "fire" ? "hit_fire"
                              : e.cause == "drown" ? "hit_drown" : e.cause == "poison" ? "hit_poison"
                              : e.cause == "other" ? "hit_other" : "hit_bullet";
-            const bool dir = (e.cause == "bullet" || e.cause == "melee" || e.cause == "animal");
+            const bool dir = (e.cause == "bullet" || e.cause == "melee" || e.cause == "animal" || e.cause == "predator_maul");
             cues.push_back(make(name, damage_gain_ * (0.5f + 0.5f * e.strength), e.pan, dir, true));
             damage_flash_until_ = now + 0.18;
             damage_flash_ = 0.5f + 0.5f * e.strength;
@@ -479,8 +493,14 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
             cues.push_back(c);
             through(g.horse_wade, v, horse_gain_ * 0.8f, e.pan, cues);
         } else if (e.type == WorldEvent::Land && land_gain_ > 0) {
-            cues.push_back(make("land", land_gain_ * e.strength));
-            if (step_gain_ > 0) cues.push_back(make("step_" + e.cause, step_gain_ * 1.2f));
+            if (e.cause == "dive_roll") {
+                cues.push_back(make("dive_roll", land_gain_ * e.strength, 0, false, true));
+            } else if (e.cause == "wagon_crash") {
+                cues.push_back(make("wagon_crash", land_gain_ * e.strength, 0, false, true));
+            } else {
+                cues.push_back(make("land", land_gain_ * e.strength));
+                if (step_gain_ > 0) cues.push_back(make("step_" + e.cause, step_gain_ * 1.2f));
+            }
         } else if (e.type == WorldEvent::Climb && action_gain_ > 0) {
             cues.push_back(make(e.cause == "vault" ? "vault_hop" : "climb_grab", action_gain_));
         } else if (e.type == WorldEvent::Minigame && minigame_gain_ > 0) {
@@ -501,17 +521,21 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
                 {"boat_board", "boat_board"}, {"boat_leave", "boat_leave"},
                 {"train_board", "train_board"}, {"train_leave", "train_leave"},
                 {"container_open", "container_open"}, {"container_close", "container_close"},
-                {"hogtie_done", "hogtie_done"}, {"track", "track_animal"}, {"study", "study_animal"}};
+                {"hogtie_done", "hogtie_done"}, {"track", "track_animal"}, {"study", "study_animal"},
+                {"cover_enter", "cover_enter"}, {"camera_shutter", "camera_shutter"}, {"binoc_zoom", "binoc_zoom"},
+                {"whistle_short", "whistle_short"}, {"whistle_long", "whistle_long"}, {"jump_board", "jump_board"},
+                {"body_loot", "body_loot"}};
             auto it = kCue.find(e.cause);
             if (it != kCue.end()) {
-                bool heavy = (e.cause == "wagon_mount" || e.cause == "pluck" || e.cause == "hogtie_done");
-                float mult = e.cause == "pluck" ? 1.35f : e.cause == "wagon_mount" ? 1.25f : 1.0f;
+                bool heavy = (e.cause == "wagon_mount" || e.cause == "pluck" || e.cause == "hogtie_done" || e.cause == "jump_board");
+                float mult = e.cause == "pluck" ? 1.35f : (e.cause == "wagon_mount" || e.cause == "jump_board") ? 1.25f : 1.0f;
                 cues.push_back(make(it->second, life_gain_ * mult * e.strength, e.pan, e.pan != 0, heavy));
             }
         } else if (e.type == WorldEvent::Horse && (confirm_gain_ > 0 || horse_gain_ > 0 || action_gain_ > 0)) {
             const bool horse_act = (e.cause == "mount" || e.cause == "dismount" || e.cause == "tame_struggle" ||
                                     e.cause == "tame_done" || e.cause == "buck_off" || e.cause == "hitch" ||
-                                    e.cause == "unhitch" || e.cause == "revive");
+                                    e.cause == "unhitch" || e.cause == "revive" || e.cause == "rear_land" ||
+                                    e.cause == "horse_hurt" || e.cause == "horse_bump");
             const float hgain = horse_act ? std::max(horse_gain_ * 1.4f, action_gain_ * 1.2f) : confirm_gain_;
             const char* cue = e.cause == "rein" ? "rein_pull" : e.cause == "spur" ? "spur"
                             : e.cause == "mount" ? "horse_mount" : e.cause == "dismount" ? "land"
@@ -520,8 +544,12 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
                             : e.cause == "buck_off" ? "horse_buck_off"
                             : e.cause == "hitch" ? "horse_hitch"
                             : e.cause == "unhitch" ? "horse_unhitch"
-                            : e.cause == "revive" ? "horse_revive" : "horse_pat";
-            const bool heavy = (e.cause == "mount" || e.cause == "tame_done" || e.cause == "buck_off" || e.cause == "revive");
+                            : e.cause == "revive" ? "horse_revive"
+                            : e.cause == "rear_land" ? "horse_rear_land"
+                            : e.cause == "horse_hurt" ? "horse_hurt"
+                            : e.cause == "horse_bump" ? "horse_bump" : "horse_pat";
+            const bool heavy = (e.cause == "mount" || e.cause == "tame_done" || e.cause == "buck_off" ||
+                                e.cause == "revive" || e.cause == "rear_land" || e.cause == "horse_hurt");
             if (hgain > 0) cues.push_back(make(cue, hgain * e.strength, 0.0f, false, heavy));
         } else if (e.type == WorldEvent::Honor) {
             honor_up_ = e.cause == "up";
@@ -531,7 +559,7 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
             cues.push_back(make(e.cause == "speech" ? "hit_confirm" : "whistle_ack",
                                 e.cause == "speech" ? confirm_gain_ * 2.5f : confirm_gain_));
         } else if (e.type == WorldEvent::Door && action_gain_ > 0) {
-            cues.push_back(make("door_open", action_gain_, e.pan, true));
+            cues.push_back(make(e.cause == "kick" ? "door_kick" : "door_open", action_gain_ * (e.cause == "kick" ? 1.35f : 1.0f), e.pan, true));
         }
     }
     if (!g.blocked && weather_gain_ > 0 && !g.indoors) {             // rain, hail, storm wind gusts & distant thunder
@@ -549,11 +577,13 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
             cues.push_back(make(is_hail ? "hail_drop" : "rain_drop", weather_gain_ * rng_.range(0.35f, 1.0f),
                                 rng_.range(-0.8f, 0.8f), true));
         }
-        if (is_storm) {
+        if (is_storm || g.wind_speed > 8.0f) {
+            float wind_norm = g.wind_speed > 5.0f ? clampv((g.wind_speed - 5.0f) / 18.0f, 0.25f, 1.0f) : 0.7f;
+            float wpan = g.wind_speed > 5.0f ? g.wind_pan : rng_.range(-0.6f, 0.6f);
             if (next_gust_ <= 0) next_gust_ = now + rng_.range(1.5f, 4.0f);
             else if (now >= next_gust_) {
-                next_gust_ = now + rng_.range(3.5f, 8.5f);
-                cues.push_back(make("wind_gust", weather_gain_ * rng_.range(0.6f, 1.1f), rng_.range(-0.6f, 0.6f), true));
+                next_gust_ = now + rng_.range(3.5f, 8.5f) / (0.7f + 0.6f * wind_norm);
+                cues.push_back(make("wind_gust", weather_gain_ * wind_norm * rng_.range(0.75f, 1.15f), wpan, true));
             }
         } else {
             next_gust_ = 0;
@@ -667,9 +697,11 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
         attach_before_ = g.attach_point;
         weapon_before_ = g.weapon;
         if (heart_gain_ > 0 && !g.dead_eye && now >= next_heart_) {
-            if (g.health_core < 20) {
-                next_heart_ = now + 0.9;
-                cues.push_back(make("heartbeat", heart_gain_ * 0.9f));
+            if (g.health_core < 40) {
+                float bpm = World::injury_heartbeat_bpm(g.health_core);
+                float hgain = World::injury_heartbeat_gain(g.health_core);
+                next_heart_ = now + 60.0 / std::max(40.0f, bpm);
+                cues.push_back(make("heartbeat", heart_gain_ * hgain));
             } else if (g.wanted) {
                 // wanted tension heartbeat: faster and stronger as wanted level increases
                 float wlvl = clampv(float(g.wanted_score) / 600.0f, 0.0f, 1.0f);
@@ -683,14 +715,30 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
         }
         // carrying a body / heavy load: periodic weight shift while walking + subtle grip resistance
         if (g.carrying && !g.on_mount && !g.in_vehicle) {
+            float cw = World::carry_weight_scale(g.carry_kind);
             if (life_gain_ > 0 && g.speed > 0.6f && now >= next_carry_) {
                 next_carry_ = now + rng_.range(0.85f, 1.4f);
-                cues.push_back(make("carry_shift", life_gain_ * clampv(g.speed / 3.0f, 0.5f, 1.0f), 0.35f, true));
+                cues.push_back(make("carry_shift", life_gain_ * cw * clampv(g.speed / 3.0f, 0.5f, 1.0f), 0.35f, true));
             }
             if (triggers_on_ && !g.armed) {
-                out.l2 = fx::feedback(4, 2);
-                out.r2 = fx::feedback(4, 2);
+                int str = g.carry_kind == 1 ? 3 : 2;
+                out.l2 = fx::feedback(4, str);
+                out.r2 = fx::feedback(4, str);
             }
+        }
+        // leading horse on foot, climbing ladders, and sliding down steep slopes
+        if (g.leading_horse && g.speed > 0.4f && horse_gain_ > 0 && now >= next_lead_rein_) {
+            next_lead_rein_ = now + 0.42;
+            cues.push_back(make("lead_rein", horse_gain_ * clampv(g.speed / 2.2f, 0.45f, 0.9f), 0.2f, true));
+        }
+        if (g.on_ladder && g.speed > 0.35f && action_gain_ > 0 && now >= next_ladder_) {
+            next_ladder_ = now + 0.32;
+            ladder_side_ = -ladder_side_;
+            cues.push_back(make("ladder_rung", action_gain_ * 0.85f, 0.45f * ladder_side_, true));
+        }
+        if (g.sliding && step_gain_ > 0 && now >= next_slide_) {
+            next_slide_ = now + 0.18;
+            cues.push_back(make("slope_slide", step_gain_ * clampv(g.speed / 4.5f, 0.5f, 1.1f)));
         }
         // grappling / fistfight struggle & hogtying: continuous tactile pulses while active
         if (g.grappling && action_gain_ > 0) {

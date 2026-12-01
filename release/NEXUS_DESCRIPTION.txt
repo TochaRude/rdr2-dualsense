@@ -2,10 +2,10 @@
 
 NAME:     DualSense for RDR2 - Reworked
 URL:      https://www.nexusmods.com/reddeadredemption2/mods/11933
-VERSION:  2.1.0
+VERSION:  2.2.0
 CATEGORY: Gameplay
 SUMMARY (short):
-Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 93 weapons, 231 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 8 languages.
+Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 93 weapons, 259 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 8 languages.
 
 --- DESCRIPTION ---
 
@@ -20,13 +20,13 @@ Works natively on [b]Steam, Rockstar Games Launcher, and Epic Games[/b] — adju
 [size=4][color=#e0a856][b]Which File Should I Download?[/b][/color][/size]
 [list]
 [*][b]Main File — DualSenseRDR2 (PS5):[/b] For Sony [b]DualSense[/b] and [b]DualSense Edge[/b] controllers (USB & Bluetooth). Full Adaptive Triggers, HD voice-coil haptics, Lightbar, Player LEDs, Speaker, Mic, Gyro, and Touchpad.[/*]
-[*][b]Optional File — Experimental DualShock 4 (PS4):[/b] Only if you use a [b]DualShock 4[/b] (v1, v2, or Sony Wireless Adaptor). Supports Lightbar, Touchpad gestures, Gyro Aim, 63-option menu, PS icons, and 231 haptic recipes mapped to DS4's rumble motors.[/*]
+[*][b]Optional File — Experimental DualShock 4 (PS4):[/b] Only if you use a [b]DualShock 4[/b] (v1, v2, or Sony Wireless Adaptor). Supports Lightbar, Touchpad gestures, Gyro Aim, 63-option menu, PS icons, and 259 haptic recipes mapped to DS4's rumble motors.[/*]
 [/list]
 
 [size=4][color=#e0a856][b]Key Features[/b][/color][/size]
 [list]
 [*][b]Adaptive Triggers (93 Weapons):[/b] Unique take-up, wall, break, and recoil per gun, single-action/lever/bolt/pump cycling, dirty-gun slips, dry-fire clicks, bow draw, lasso, fishing tension, quick-draw, and Trigger Strength (0–200%).[/*]
-[*][b]HD Voice-Coil Haptics (231 Recipes, USB & BT):[/b] Distinct footsteps & hoofbeats across 9 ground classes + 11 sub-textures, swimming, boats, wagons, trains, live-audio gunshots, fighting, wild horse taming, weather, camp chores, and optional stereo game-audio haptics.[/*]
+[*][b]HD Voice-Coil Haptics (259 Recipes, USB & BT):[/b] Distinct footsteps & hoofbeats across 9 ground classes + 13 sub-textures, swimming, boats, wagons, trains, live-audio gunshots, fighting, wild horse taming, weather, camp chores, and optional stereo game-audio haptics.[/*]
 [*][b]Reactive Lightbar, Player LEDs & USB Speaker:[/b] Muzzle, Dead Eye, Eagle Eye, flames/fuses, wanted sweep, custom idle colours ([b]#RRGGBB[/b] & menu presets), anti-pink Time-of-Day curve, LED dimming/mute-LED control, clean menu & exit shutoff, and genuine RDR2 USB speaker sounds.[/*]
 [*][b]6 Touchpad Gestures & Native PS Icons:[/b] Map [i]Click, Swipes, Two-Finger Tap[/i] to [b]Calm/Pat Horse (L3)[/b], [b]Eagle Eye[/b], [b]Map[/b], [b]Satchel[/b], [b]Journal[/b], [b]Cinematic Camera[/b], [b]Whistle[/b], etc., plus Rockstar's PlayStation prompts.[/*]
 [*][b]Experimental Bonus Features (Off by Default):[/b] Spatial Dialogue Haptics, drift-free Gyro Aiming, and DualSense Mic Horse Whistle / Voice Commands (USB).[/*]
@@ -100,7 +100,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [/list]
 [/spoiler]
 
-[color=#e0a856][b]Full Feature Details (v2.1.0)[/b][/color]
+[color=#e0a856][b]Full Feature Details (v2.2.0)[/b][/color]
 [spoiler]
 [b]Adaptive Triggers (93 Weapons & Gameplay)[/b]
 [list]
@@ -109,7 +109,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*][b]Gameplay Triggers:[/b] Optional L2 aim tension, Quick-Draw half-pull wall, Dead Eye target ticks & volley kicks, progressive Bow draw & creaks, dual-trigger Lasso struggle, Fishing cast load & line tension, Melee impacts, Weapon Wheel clicks, and unarmed horse-gait pulse.[/*]
 [/list]
 
-[b]HD Voice-Coil Haptics (231 Recipes, USB & Bluetooth)[/b]
+[b]HD Voice-Coil Haptics (259 Recipes, USB & Bluetooth)[/b]
 [list]
 [*][b]World & Movement:[/b] 9 ground classes + 11 distinct sub-textures (deep mud, hard clay, dry leaves, pine needles, dry/short grass, fine/mixed gravel, dirt tracks, dirt/grass, hollow & solid wood), velocity-scaled player/horse landings, split climbing vs. vaulting, wading, swimming, boat oars/waves & boarding, wagon braking, and train rail clacks & boarding.[/*]
 [*][b]Gameplay & Horse Interactions:[/b] Wild horse taming struggles/completion/buck-off, hitching & unhitching, horse reviving, fistfight grapple struggles, hogtying struggles & knot completion, opening/closing drawers & chests, tracking & studying animals, and burning-alive flame pulses.[/*]
@@ -128,7 +128,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [list]
 [*]Pause menu expanded from 27 to [b]63 options[/b] across [b]8 languages[/b], plus global [b]Trigger Strength[/b] (0–200%) and [b]6 Touchpad gestures[/b] (Calm/Pat Horse, Eagle Eye, Map, Satchel, Journal, Cinematic Camera, Long Whistle, etc.).[/*]
 [*]Added Bow draw/creaks, Lasso struggle, Fishing tension, Melee triggers, Quick-Draw tension, manual lever/bolt/pump cycling with dirty-gun slips, and full [b]93-weapon[/b] coverage.[/*]
-[*]Expanded haptics to [b]231 recipes[/b]: Eagle Eye, lit fuses, burning alive, progressive gun cleaning, wild horse taming/hitching/reviving, fistfight grappling, hogtying, opening chests/drawers, tracking & studying animals, boat/train boarding & rowing, wagon braking, velocity landings, consecutive explosions, and 11 terrain sub-textures.[/*]
+[*]Expanded haptics to [b]259 recipes[/b]: Eagle Eye, lit fuses, burning alive, progressive gun cleaning, wild horse taming/hitching/reviving/braking/leading, fistfight grappling, hogtying, opening chests/drawers, tracking & studying animals, camera shutter, binoculars zoom, boat/steamboat/train/wagon dynamics, ladders, slope sliding, door kicks, velocity landings, consecutive explosions, and 13 terrain sub-textures.[/*]
 [*]Added Player LED modes & brightness scaling, Idle Lightbar Colour presets/#RRGGBB, anti-pink Time-of-Day, true LED/Mute-LED shutoff in menus & on exit, Windows USB audio mute diagnostics, and genuine USB speaker sounds.[/*]
 [*]Fixed ScriptHookRDR2 V2 save/load crashes, USB haptics menu-lock, gyro drift, lasso audio overlap, menu confirm glitches, and added an optional [b]DualShock 4 Experimental[/b] edition.[/*]
 [/list]
@@ -143,6 +143,10 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*]Bluetooth haptics format thanks to [url=https://apps.sdore.me/SAxense]SAxense[/url][/*]
 [*]Russian localization review by [url=https://forums.nexusmods.com/profile/45917332-anothercoreas/]Anothercoreas[/url][/*]
 [/list]
+
+--- CHANGELOG 2.2.0 (for Nexus file changelog box, concise) ---
+- Added cover entry, combat dive rolls, camera shutter resistance + click, binoculars zoom notches, short/long manual whistles, leading a horse on foot, horse braking/skidding, rear landings, horse collisions/injuries, steamboat hum, wagon crashes, horse-to-wagon/train jump-boarding, train acceleration/braking, ladder rungs, slope sliding, door kicks, body looting, and predator maulings
+- Upgraded fishing (weight curve, lure twitch, release splash), lasso snap, progressive injury heartbeat (< 40% core), real directional wind gusts, carry-weight scaling, shallow wading ground texture preservation, and ice + cobblestone terrain sub-textures (259 recipes total)
 
 --- CHANGELOG 2.1.0 (for Nexus file changelog box, concise) ---
 - Fixed DualSense USB haptics locking out after menus/window switches & added Windows audio mute/volume warning in DualSenseRDR2.log

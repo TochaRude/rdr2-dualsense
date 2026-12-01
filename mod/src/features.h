@@ -72,6 +72,9 @@ private:
     // transport
     double rail_dist_ = 0, last_trans_t_ = 0, next_rut_ = 0, next_near_train_ = 0;
     double next_boat_wave_ = 0, next_wagon_brake_ = 0;
+    double next_horse_brake_ = 0, next_lead_rein_ = 0, next_steamboat_ = 0, next_train_accel_ = 0;
+    double next_ladder_ = 0, next_slide_ = 0;
+    int ladder_side_ = 1;
     // body
     double next_heart_ = 0, next_shiver_ = 0;
     double next_fire_ = 0, next_grapple_ = 0, next_hogtie_ = 0;

@@ -83,6 +83,8 @@ AmmoTypeRecoil=1
 Tremor=1
 ; Triggers pulse with the horse's gait while riding unarmed (0 = off, 1 = on)
 RidingPulse=0
+; Light L2/R2 selector resistance while browsing the weapon wheel (1 = on, 0 = off)
+WheelResistance=1
 
 [Haptics]
 Enabled=1
@@ -274,6 +276,7 @@ bool Config::load(const std::wstring& path) {
         values_.swap(values);
     }
     migrate();
+    sync_missing_keys();
     return true;
 }
 
@@ -321,6 +324,48 @@ void Config::migrate() {
     }
     set("General", "DefaultsVersion", std::to_string(kDefaultsVersion));
     migrating_ = false;
+}
+
+void Config::sync_missing_keys() {
+    if (syncing_ || migrating_) return;
+    std::vector<std::tuple<std::string, std::string, std::string>> missing;
+    {
+        std::shared_lock<std::shared_mutex> l(mu_);
+        if (path_.empty()) return;
+        std::istringstream lines(default_text());
+        std::string line, section;
+        while (std::getline(lines, line)) {
+            line = trim(line);
+            if (line.empty() || line[0] == ';' || line[0] == '#') continue;
+            if (line.front() == '[' && line.back() == ']') {
+                section = trim(line.substr(1, line.size() - 2));
+                continue;
+            }
+            size_t eq = line.find('=');
+            if (eq == std::string::npos || section.empty()) continue;
+            std::string key = trim(line.substr(0, eq));
+            std::string val = trim(line.substr(eq + 1));
+            size_t c = std::min(val.find(" ;"), val.find("\t;"));
+            if (c != std::string::npos) val = trim(val.substr(0, c));
+            std::string full = lower(section) + "." + lower(key);
+            if (values_.find(full) == values_.end()) {
+                // Respect legacy keys if present in an older ini so syncing never overrides them
+                if (full == "lightbar.color" && values_.find("lightbar.timeofday") != values_.end()) {
+                    const std::string& tod = lower(values_.at("lightbar.timeofday"));
+                    val = (tod == "1" || tod == "true" || tod == "yes" || tod == "on") ? "auto" : "off";
+                } else if (full == "lightbar.playerleds" && values_.find("lightbar.ammoleds") != values_.end()) {
+                    const std::string& am = lower(values_.at("lightbar.ammoleds"));
+                    val = (am == "1" || am == "true" || am == "yes" || am == "on") ? "auto" : "off";
+                }
+                missing.emplace_back(section, key, val);
+            }
+        }
+    }
+    if (missing.empty()) return;
+    syncing_ = true;
+    if (set_many(missing))
+        LOGI("settings: added %zu new option(s) to DualSenseRDR2.ini", missing.size());
+    syncing_ = false;
 }
 
 bool Config::set(const std::string& section, const std::string& key, const std::string& value) {

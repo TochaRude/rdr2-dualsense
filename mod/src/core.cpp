@@ -71,6 +71,7 @@ void Core::load_data() {
     reload_key_ = c.integer("General", "ReloadKey", 120);
     wheel_click_gain_ = c.num("Haptics", "WheelClick", 0.6f);
     triggers_on_ = c.flag("Triggers", "Enabled", true);
+    wheel_resistance_ = c.flag("Triggers", "WheelResistance", true);
     trigger_strength_ = clampv(c.num("Triggers", "Strength", 1.0f), 0.0f, 2.0f);
     haptics_on_ = c.flag("Haptics", "Enabled", true);
     record_cues_ = log::debug_enabled() && c.flag("General", "Record", false);
@@ -463,8 +464,10 @@ bool Core::on_input(const InputState& s, OutputState& out) {
     // in the wheel L2/R2 browse weapons: each press is a light selector click (a detent that gives way),
     // with a small tick - a switch, not a shot. After closing it R2 stays loose until let go.
     if (!in_menu && s.t < wheel_until_ && triggers_on_) {
-        out.r2 = fx::weapon(2, 4, 3);
-        out.l2 = fx::weapon(2, 4, 3);
+        if (wheel_resistance_) {
+            out.r2 = fx::weapon(2, 4, 3);
+            out.l2 = fx::weapon(2, 4, 3);
+        }
         int click_r = cal_.raw_at(4, true), click_l = cal_.raw_at(4, false);
         Cue tick;
         tick.name = "wheel_tick";

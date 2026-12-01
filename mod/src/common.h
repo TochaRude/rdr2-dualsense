@@ -21,9 +21,9 @@ namespace dsr2 {
 namespace fs = std::filesystem;
 
 #ifdef DSR2_DS4_EXPERIMENTAL
-constexpr const char* kVersion = "2.1.0-ds4-exp.1";
+constexpr const char* kVersion = "2.2.0-ds4-exp.1";
 #else
-constexpr const char* kVersion = "2.1.0";
+constexpr const char* kVersion = "2.2.0";
 #endif
 constexpr float kPi = 3.14159265358979f;
 

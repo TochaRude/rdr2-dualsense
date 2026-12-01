@@ -38,6 +38,7 @@ void mock_nativeInit(uint64_t hash) { (void)hash; }
 void mock_nativePush64(uint64_t val) { (void)val; }
 uint64_t* mock_nativeCall(void) { return g_zero_ret; }
 int mock_worldGetAllPeds(int* arr, int size) { (void)arr; (void)size; return 0; }
+int mock_worldGetAllVehicles(int* arr, int size) { (void)arr; (void)size; return 0; }
 int mock_getGameVersion(void) { return 0; }
 uint64_t* mock_getGlobalPtr(int id) { (void)id; return g_zero_ret; }
 uint8_t* mock_getScriptHandleBaseAddress(int handle) { (void)handle; return NULL; }

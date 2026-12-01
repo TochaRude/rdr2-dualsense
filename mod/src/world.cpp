@@ -721,6 +721,11 @@ void World::reset_session_state() {
     last_health_ = -1;
     last_me_ = 0;
     mount_seen_ = was_on_mount_ = was_in_wagon_ = was_in_boat_ = was_in_train_ = false;
+    was_in_cover_ = was_diving_ = was_camera_shutter_ = whistle_down_ = whistle_long_sent_ = horse_rearing_ = false;
+    prev_mount_speed_ = prev_veh_speed_ = prev_train_speed_ = 0.0f;
+    near_train_veh_dist_ = -1.0f;
+    near_train_veh_speed_ = near_train_veh_pan_ = 0.0f;
+    last_mount_t_ = last_horse_bump_t_ = last_wagon_crash_t_ = train_veh_poll_t_ = last_binoc_zoom_t_ = -10.0;
     air_time_ = horse_air_time_ = 0;
     air_peak_vz_ = horse_air_peak_vz_ = 0;
     last_item_ = 0;
@@ -1078,6 +1083,29 @@ void World::tick() {
         if (s.hoof_bones && !s.halted && !horse_swims) steps(horse, hooves_, hoof_count_, s.mount_speed, s.time, true, ev);
         hoof_plants_ += int(ev.size() - before);
         s.hoof_rate = float(hoof_times_.size()) / 1.5f;
+        // horse braking/skidding, rear landing, and collision bump
+        if (!s.halted) {
+            double hdt = clampv(s.time - last_tick_, 0.005, 0.1);
+            float hdecel = (prev_mount_speed_ - s.mount_speed) / float(hdt);
+            if (prev_mount_speed_ > 4.5f && hdecel > 4.0f) {
+                s.horse_braking = true;
+                s.horse_brake_decel = clampv((hdecel - 4.0f) / 10.0f, 0.2f, 1.0f);
+            }
+            float pitch = GET_ENTITY_ROTATION(horse).x;
+            if (pitch > 24.0f) horse_rearing_ = true;
+            else if (horse_rearing_ && pitch < 10.0f) {
+                horse_rearing_ = false;
+                ev.push_back({WorldEvent::Horse, 0.0f, 0.85f, "rear_land"});
+            }
+            if (HAS_ENTITY_COLLIDED_WITH_ANYTHING(horse) && (prev_mount_speed_ - s.mount_speed) > 2.5f &&
+                s.time - last_horse_bump_t_ > 0.6) {
+                last_horse_bump_t_ = s.time;
+                ev.push_back({WorldEvent::Horse, 0.0f, clampv((prev_mount_speed_ - s.mount_speed) / 8.0f, 0.4f, 1.0f), "horse_bump"});
+            }
+            prev_mount_speed_ = s.mount_speed;
+        } else {
+            prev_mount_speed_ = s.mount_speed;
+        }
         if (log::debug_enabled() && s.time - hoof_stat_t_ > 3.0) {
             if (s.mount_speed > 1.0f)
                 LOGD("hooves: speed %.1f m/s, %.1f plants/s detected, ground %s, snow %.2f, in water %.2f", s.mount_speed,
@@ -1091,12 +1119,82 @@ void World::tick() {
         horse_swim_was_ = false;
         horse_air_time_ = 0;
         horse_air_peak_vz_ = 0;
+        horse_rearing_ = false;
+        prev_mount_speed_ = 0.0f;
     }
     s.in_train = IS_PED_IN_ANY_TRAIN(me);
     s.in_boat = IS_PED_IN_ANY_BOAT(me);
     s.in_vehicle = IS_PED_IN_ANY_VEHICLE(me);
     s.speed = GET_ENTITY_SPEED(me);
     s.carrying = IS_PED_CARRYING_SOMETHING(me);
+    if (s.carrying) {
+        Entity carried = GET_FIRST_ENTITY_PED_IS_CARRYING(me);
+        if (carried && DOES_ENTITY_EXIST(carried)) {
+            int et = GET_ENTITY_TYPE(carried);
+            if (et == 1) s.carry_kind = IS_PED_HUMAN(carried) ? 1 : 2;
+            else if (et == 3) s.carry_kind = 3;
+            else s.carry_kind = 2;
+        }
+    }
+    s.in_cover = IS_PED_IN_COVER(me);
+    if (!s.halted && s.in_cover && !was_in_cover_)
+        ev.push_back({WorldEvent::Life, 0.0f, 0.7f, "cover_enter"});
+    was_in_cover_ = s.in_cover;
+    s.leading_horse = !s.on_mount && IS_PED_LEADING_HORSE(me);
+    s.on_ladder = !s.on_mount && !s.in_vehicle && GET_IS_TASK_ACTIVE(me, 1);
+    if (!s.halted) {
+        static const Hash kAtk = joaat("INPUT_ATTACK"),
+                          kZoomIn = joaat("INPUT_SNIPER_ZOOM_IN_ONLY"),
+                          kZoomOut = joaat("INPUT_SNIPER_ZOOM_OUT_ONLY"),
+                          kWhistle = joaat("INPUT_WHISTLE"),
+                          kWhistleHorse = joaat("INPUT_WHISTLE_HORSEBACK"),
+                          kCam = joaat("WEAPON_KIT_CAMERA"),
+                          kCamAdv = joaat("WEAPON_KIT_CAMERA_ADVANCED"),
+                          kBinoc = joaat("WEAPON_KIT_BINOCULARS");
+        if (s.weapon == kCam || s.weapon == kCamAdv) {
+            bool sh = s.aiming && (IS_CONTROL_PRESSED(0, kAtk) || IS_DISABLED_CONTROL_PRESSED(0, kAtk));
+            if (sh && !was_camera_shutter_)
+                ev.push_back({WorldEvent::Life, 0.0f, 0.85f, "camera_shutter"});
+            was_camera_shutter_ = sh;
+        } else {
+            was_camera_shutter_ = false;
+        }
+        if (s.weapon == kBinoc && s.aiming) {
+            if ((IS_CONTROL_PRESSED(0, kZoomIn) || IS_CONTROL_PRESSED(0, kZoomOut) ||
+                 IS_DISABLED_CONTROL_PRESSED(0, kZoomIn) || IS_DISABLED_CONTROL_PRESSED(0, kZoomOut)) &&
+                s.time - last_binoc_zoom_t_ > 0.12) {
+                last_binoc_zoom_t_ = s.time;
+                ev.push_back({WorldEvent::Life, 0.0f, 0.6f, "binoc_zoom"});
+            }
+        }
+        bool wh = IS_CONTROL_PRESSED(0, kWhistle) || IS_CONTROL_PRESSED(0, kWhistleHorse);
+        if (wh && !whistle_down_) {
+            whistle_down_ = true;
+            whistle_long_sent_ = false;
+            whistle_down_t_ = s.time;
+        } else if (wh && whistle_down_ && !whistle_long_sent_ && s.time - whistle_down_t_ >= 0.45) {
+            whistle_long_sent_ = true;
+            ev.push_back({WorldEvent::Life, 0.0f, 0.85f, "whistle_long"});
+        } else if (!wh && whistle_down_) {
+            if (!whistle_long_sent_)
+                ev.push_back({WorldEvent::Life, 0.0f, 0.7f, "whistle_short"});
+            whistle_down_ = false;
+        }
+    }
+    Entity veh = (s.in_vehicle || s.in_boat || s.in_train) ? GET_VEHICLE_PED_IS_IN(me, false) : 0;
+    if (s.in_boat && veh) {
+        Hash vm = GET_ENTITY_MODEL(veh);
+        static const Hash kSteam1 = joaat("boatsteam02x"), kSteam2 = joaat("tugboat2"), kSteam3 = joaat("keelboat");
+        s.in_steamboat = (vm == kSteam1 || vm == kSteam2 || vm == kSteam3);
+    }
+    if (s.in_train && !s.halted) {
+        double tdt = clampv(s.time - last_tick_, 0.005, 0.1);
+        float tdv = (s.speed - prev_train_speed_) / float(tdt);
+        s.train_accel = clampv(tdv / 2.5f, -1.0f, 1.0f);
+        prev_train_speed_ = s.speed;
+    } else {
+        prev_train_speed_ = 0.0f;
+    }
     s.on_fire = IS_ENTITY_ON_FIRE(me);
     s.grappling = GET_PED_IS_GRAPPLING(me);
     s.grapple_state = s.grappling ? GET_PED_GRAPPLE_STATE(me) : 0;
@@ -1117,8 +1215,15 @@ void World::tick() {
             s.vehicle_decel = clampv(decel / 8.0f, 0.25f, 1.0f);
             s.vehicle_surface = surface_at(pos.x, pos.y, pos.z, me);
         }
+        if (veh && HAS_ENTITY_COLLIDED_WITH_ANYTHING(veh) && (prev_veh_speed_ - s.speed) > 2.2f &&
+            s.time - last_wagon_crash_t_ > 0.5) {
+            last_wagon_crash_t_ = s.time;
+            ev.push_back({WorldEvent::Land, 0.0f, clampv((prev_veh_speed_ - s.speed) / 8.0f, 0.4f, 1.0f), "wagon_crash"});
+        }
+        prev_veh_speed_ = s.speed;
     } else {
         wagon_speed_ok_ = false;
+        prev_veh_speed_ = 0.0f;
     }
     // boat rowing: detect oar pulls from Arthur's left and right hands along boat heading
     if (s.in_boat && !s.halted) {
@@ -1171,6 +1276,7 @@ void World::tick() {
     }
     if (!s.halted) {
         if (mount_seen_) {
+            if (!s.on_mount && was_on_mount_) last_mount_t_ = s.time;
             if (s.on_mount && !was_on_mount_) {
                 ev.push_back({WorldEvent::Horse, 0.0f, 1.0f, "mount"});
                 LOGD("mounted horse");
@@ -1178,8 +1284,10 @@ void World::tick() {
                 ev.push_back({WorldEvent::Horse, 0.0f, 0.75f, "dismount"});
                 LOGD("dismounted horse");
             }
+            const bool jumped_from_horse = (s.time - last_mount_t_) < 1.5;
             if (in_wagon && !was_in_wagon_) {
-                ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "wagon_mount"});
+                if (jumped_from_horse) ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "jump_board"});
+                else ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "wagon_mount"});
                 LOGD("mounted wagon / vehicle");
             } else if (!in_wagon && was_in_wagon_ && !s.swimming && !IS_PED_RAGDOLL(me)) {
                 ev.push_back({WorldEvent::Life, 0.0f, 0.75f, "wagon_dismount"});
@@ -1193,7 +1301,8 @@ void World::tick() {
                 LOGD("left boat");
             }
             if (s.in_train && !was_in_train_) {
-                ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "train_board"});
+                if (jumped_from_horse) ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "jump_board"});
+                else ev.push_back({WorldEvent::Life, 0.0f, 1.0f, "train_board"});
                 LOGD("boarded train");
             } else if (!s.in_train && was_in_train_ && !s.swimming && !IS_PED_RAGDOLL(me)) {
                 ev.push_back({WorldEvent::Life, 0.0f, 0.75f, "train_leave"});
@@ -1245,7 +1354,7 @@ void World::tick() {
             bind_limbs(me, feet_, 2, kFootBones, 2);
         }
         bool crouch = GET_PED_CROUCH_MOVEMENT(me);
-        step_strength_ = (crouch ? 0.55f : 1.0f) * (s.carrying ? 1.25f : 1.0f);
+        step_strength_ = (crouch ? 0.55f : 1.0f) * carry_weight_scale(s.carry_kind);
         size_t before_steps = ev.size();
         steps(me, feet_, 2, s.speed, s.time, false, ev);
         if (ev.size() > before_steps) {
@@ -1261,18 +1370,23 @@ void World::tick() {
             foot_stat_t_ = s.time;
         }
         bool air = IS_ENTITY_IN_AIR(me) || IS_PED_FALLING(me);
+        bool diving = IS_PED_DIVING(me);
         double dt = s.time - last_tick_;
         if (air) {
             if (falling > air_peak_vz_) air_peak_vz_ = falling;
             if (dt > 0 && dt < 0.1) air_time_ += dt;
         } else {
-            if (air_time_ > 0.25 || air_peak_vz_ > 3.2f) {
+            if (was_diving_) {
+                ev.push_back({WorldEvent::Land, 0, clampv(0.55f + s.speed * 0.06f, 0.5f, 1.0f), "dive_roll"});
+            } else if (air_time_ > 0.25 || air_peak_vz_ > 3.2f) {
                 Vector3 c = GET_ENTITY_COORDS(me);
                 ev.push_back({WorldEvent::Land, 0, landing_strength(air_time_, air_peak_vz_, false), surface_at(c.x, c.y, c.z, me)});
             }
             air_time_ = 0;
             air_peak_vz_ = 0;
         }
+        was_diving_ = diving;
+        s.sliding = !s.on_ladder && !s.in_cover && s.speed > 2.0f && falling > 1.2f && !air;
         bool climbing = IS_PED_CLIMBING(me);
         bool vaulting = !climbing && IS_PED_VAULTING(me);
         if (climbing && !was_climbing_) ev.push_back({WorldEvent::Climb, 0, 1, "climb"});
@@ -1280,12 +1394,12 @@ void World::tick() {
         was_climbing_ = climbing;
         was_vaulting_ = vaulting;
         bool door = IS_PED_OPENING_DOOR(me);
-        if (door && !was_door_) ev.push_back({WorldEvent::Door, 0.3f, 1, ""});
+        if (door && !was_door_) ev.push_back({WorldEvent::Door, 0.3f, 1, s.speed > 3.2f ? "kick" : ""});
         was_door_ = door;
     } else {
         air_time_ = 0;
         air_peak_vz_ = 0;
-        was_climbing_ = was_vaulting_ = was_door_ = false;
+        was_climbing_ = was_vaulting_ = was_door_ = was_diving_ = false;
     }
 
     // --- world ---
@@ -1386,6 +1500,8 @@ void World::tick() {
                     damaged_me_weapon_ = wh;
                     damaged_me_ammo_ = ah;
                     damaged_me_t_ = s.time;
+                } else if (horse && victim == horse) {
+                    ev.push_back({WorldEvent::Horse, 0.0f, 0.75f, "horse_hurt"});
                 } else if (by == me && victim) {
                     hit_by_me_t_[victim] = s.time;
                 }
@@ -1487,8 +1603,11 @@ void World::tick() {
                     LOGD("herb looted (event_loot herb=%08X)", u32(29));
                 }
             } else if (type == kLootDone) {
-                if (GET_EVENT_DATA(0, i, d, 3) && slot(0) == me && s.time < skin_until_) {
-                    skin_until_ = 0;
+                if (GET_EVENT_DATA(0, i, d, 3) && slot(0) == me) {
+                    if (s.time < skin_until_) skin_until_ = 0;
+                    Entity looted = slot(1);
+                    if (looted && DOES_ENTITY_EXIST(looted) && IS_ENTITY_A_PED(looted) && IS_PED_HUMAN(looted))
+                        life("body_loot");
                 }
             } else if (type == kPickup) {
                 if (GET_EVENT_DATA(0, i, d, 4) && slot(0) == me) life("heave");
@@ -1561,6 +1680,35 @@ void World::tick() {
             }
         }
     }
+    // Throttled vehicle enumeration for nearby moving trains (even without peds aboard)
+    if (!s.in_train && s.time - train_veh_poll_t_ > 0.15) {
+        train_veh_poll_t_ = s.time;
+        near_train_veh_dist_ = -1.0f;
+        int vehs[64];
+        int nv = shv_worldGetAllVehicles(vehs, 64);
+        float best_vd = 35.0f;
+        for (int i = 0; i < nv; ++i) {
+            Entity v = vehs[i];
+            if (!v || !DOES_ENTITY_EXIST(v)) continue;
+            if (!IS_THIS_MODEL_A_TRAIN(GET_ENTITY_MODEL(v))) continue;
+            float ts = GET_ENTITY_SPEED(v);
+            if (ts <= 1.5f) continue;
+            Vector3 q = GET_ENTITY_COORDS(v);
+            float dx = q.x - pos.x, dy = q.y - pos.y, dz = q.z - pos.z;
+            float d = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < best_vd) {
+                best_vd = d;
+                near_train_veh_dist_ = d;
+                near_train_veh_speed_ = ts;
+                near_train_veh_pan_ = pan_to(q.x, q.y, cam, pos.x, pos.y);
+            }
+        }
+    }
+    if (!s.in_train && near_train_veh_dist_ > 0.0f && (s.near_train_dist < 0.0f || near_train_veh_dist_ < s.near_train_dist)) {
+        s.near_train_dist = near_train_veh_dist_;
+        s.near_train_speed = near_train_veh_speed_;
+        s.near_train_pan = near_train_veh_pan_;
+    }
     ped_health_.swap(seen);
     if (log::debug_enabled() && config().flag("General", "Probes", false)) {   // research probes (General.Probes=1)
         speech_probe(me, peds, n, pos.x, pos.y, pos.z, cam, s.time);
@@ -1591,6 +1739,7 @@ void World::tick() {
         std::string cause = classify_damage_cause(attacker != 0, attacker && IS_PED_HUMAN(attacker), attacker_dist,
                                                   dmg_w, dmg_g, s.on_fire, IS_PED_SWIMMING_UNDER_WATER(me),
                                                   IS_PED_FALLING(me) || IS_PED_RAGDOLL(me));
+        if (cause == "animal" && s.grappling) cause = "predator_maul";
         WorldEvent e{WorldEvent::Damage, 0, amount, cause};
         if (attacker) {
             Vector3 q = GET_ENTITY_COORDS(attacker);
@@ -1770,6 +1919,14 @@ void World::tick() {
     // --- weather on the hat ---
     s.rain = GET_RAIN_LEVEL();
     s.indoors = GET_INTERIOR_FROM_ENTITY(me) != 0;
+    s.wind_speed = clampv(GET_WIND_SPEED(), 0.0f, 30.0f);
+    {
+        Vector3 wd = GET_WIND_DIRECTION();
+        float ch = cam * kPi / 180.0f;
+        float rx = std::cos(ch), ry = std::sin(ch);   // camera right vector
+        float len = std::sqrt(wd.x * wd.x + wd.y * wd.y);
+        s.wind_pan = len > 1e-3f ? clampv((wd.x * rx + wd.y * ry) / len, -1.0f, 1.0f) : 0.0f;
+    }
 
     // --- honor: the story scripts count every gain / loss in stats ---
     if (s.time - honor_poll_t_ > 0.2) {

@@ -150,6 +150,12 @@ std::string Surfaces::detail_for(const std::string& name) {
     auto t = tokens(name);
     if (t.empty() || t[0].empty()) return "ground";
     auto has = [&](const char* w) { return std::find(t.begin(), t.end(), w) != t.end(); };
+    if (t[0] == "ice" || has("ice") || t[0] == "glacier") return "ice";
+    if (t[0] == "cobblestone" || t[0] == "paving" ||
+        (t[0] == "brick" && has("pavement")) ||
+        (t[0] == "concrete" && has("pavement")) ||
+        (t[0] == "stone" && has("paving")))
+        return "cobblestone";
     if ((t[0] == "mud" || t[0] == "marsh") && has("deep")) return "mud_deep";
     if ((t[0] == "mud" || t[0] == "clay") && has("hard")) return "clay_hard";
     if (t[0] == "leaves") return "leaves_dry";
@@ -283,10 +289,10 @@ std::string Surfaces::classify(uint32_t m, bool indoors, float submerged, float 
 }
 
 std::string Surfaces::classify_detail(uint32_t m, bool indoors, float submerged, float snow) {
-    if (submerged > 0.05f) return "water";
+    if (submerged > 0.35f) return "water";
     auto it = taught_.find(m);
     if (it != taught_.end()) return it->second;
-    std::string base = classify(m, indoors, submerged, snow);
+    std::string base = classify(m, indoors, 0.0f, snow);
     if (!m || (!indoors && snow > 0.3f && base == "snow")) return base;
     std::string name = name_of(m);
     if (name.empty() || name.rfind("default_", 0) == 0 || name.rfind("generic_", 0) == 0) return base;

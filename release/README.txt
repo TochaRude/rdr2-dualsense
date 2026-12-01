@@ -1,8 +1,8 @@
-DualSense for RDR2  v2.1.0  -  Community Edition (by OldKrab, continued by TochaRude)
+DualSense for RDR2  v2.2.0  -  Community Edition (by OldKrab, continued by TochaRude)
 =================================================================================
 
 Full PlayStation DualSense support for Red Dead Redemption 2 on PC (Steam, Rockstar Games Launcher,
-and Epic Games) — over USB or Bluetooth: adaptive triggers for all 93 weapons, 231 HD voice-coil
+and Epic Games) — over USB or Bluetooth: adaptive triggers for all 93 weapons, 259 HD voice-coil
 haptic recipes, reactive lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim,
 native PlayStation icons, and a 63-option in-game menu in 8 languages.
 
@@ -95,7 +95,7 @@ Bow & Lasso   Bow draw gets progressively heavier with wood creaks and arm strai
 Fishing       R2 loads the cast and tugs on bites; L2 carries real line tension and strains near snap.
 Melee         Punches, blocks, fistfight grapple struggles, hogtying, and knockout blows (Circle stays
               completely loose for melee).
-On Foot/Horse Footsteps & hoofbeats across 9 ground classes + 11 sub-textures (deep mud, hard clay, dry
+On Foot/Horse Footsteps & hoofbeats across 9 ground classes + 13 sub-textures (ice, cobblestone, deep mud, hard clay, dry
               leaves, pine needles, dry grass, fine/mixed gravel, dirt tracks, dirt/grass, hollow &
               solid wood), velocity-scaled landings, climbing vs. vaulting, wading, swimming, boat
               boarding/oars/waves, wagon mounting/braking/ruts, train boarding/rumble/rail clacks,
@@ -144,6 +144,15 @@ Source code (MIT): https://github.com/TochaRude/rdr2-dualsense
 
 CHANGES
 -------
+2.2.0  - Added new world & tool haptics: taking cover, combat dive rolls, handheld camera shutter
+         trigger resistance + click, binoculars zoom notches, short/long manual whistles, leading a
+         horse on foot, horse braking/skidding, rear-landing thuds, horse bumps/injuries, steamboat
+         engine hum, wagon crashes, horse-to-wagon/train jump-boarding, train acceleration & braking,
+         ladder rungs, slope sliding, door kicks, body looting, and predator maulings.
+       - Upgraded fishing (non-linear weight curve, lure twitch, release splash), lasso tension snap,
+         progressive low-health heartbeat (< 40% core), real directional wind gusts, carry-weight
+         differentiation (body > carcass > supply), shallow wading preserving ground texture, and
+         ice + cobblestone surface sub-textures (259 haptic recipes total).
 2.1.0  - Fixed DualSense USB haptics locking into HID rumble mode after menus/window switches, and added
          Windows audio mute/low-volume warnings + haptics strength logging in DualSenseRDR2.log.
        - Added 11 new interactions: wild horse taming & buck-off, hitching/unhitching, reviving horses,

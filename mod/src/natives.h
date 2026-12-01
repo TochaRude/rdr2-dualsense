@@ -258,4 +258,18 @@ inline void BG_SET_TEXT_SCALE(float x, float y) { invoke<void>(0xA1253A3C870B684
 inline void BG_SET_TEXT_COLOR(int r, int g, int b, int a) { invoke<void>(0x16FA5CE47F184F1Eull, r, g, b, a); }
 inline void BG_DISPLAY_TEXT(const char* varstring, float x, float y) { invoke<void>(0x16794E044C9EFB58ull, varstring, x, y); }
 
+// v2.2.0 mechanics: cover, dive, leading horse, carry item, wind, vehicle/train checks, ladders
+inline bool IS_PED_IN_COVER(Ped p) { return invoke<int>(0x60DFD0691A170B88ull, p, 0) != 0; }
+inline bool IS_PED_LEADING_HORSE(Ped p) { return invoke<int>(0xEFC4303DDC6E60D3ull, p) != 0; }
+inline float GET_WIND_SPEED() { return invoke<float>(0xFFB7E74E041150A4ull); }
+inline Vector3 GET_WIND_DIRECTION() { return invoke<Vector3>(0xF703E82F3FE14A5Full); }
+inline bool HAS_ENTITY_COLLIDED_WITH_ANYTHING(Entity e) { return invoke<int>(0xDF18751EC74F90FFull, e) != 0; }
+inline Entity GET_VEHICLE_PED_IS_IN(Ped p, bool include_last = false) {
+    return invoke<Entity>(0x9A9112A0FE9A4713ull, p, int(include_last));
+}
+inline bool IS_THIS_MODEL_A_TRAIN(Hash model) { return invoke<int>(0xFC08C8F8C1EDF174ull, model) != 0; }
+inline Entity GET_FIRST_ENTITY_PED_IS_CARRYING(Ped p) { return invoke<Entity>(0xD806CD2A4F2C2996ull, p); }
+inline bool GET_IS_TASK_ACTIVE(Ped p, int task_index) { return invoke<int>(0xB0760331C7AA4155ull, p, task_index) != 0; }
+inline bool IS_PED_DIVING(Ped p) { return invoke<int>(0x5527B8246FEF9B11ull, p) != 0; }
+
 }  // namespace dsr2::nat

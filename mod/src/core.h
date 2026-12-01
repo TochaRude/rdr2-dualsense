@@ -108,7 +108,7 @@ private:
     std::atomic<bool> whistle_on_{false};
     // a whistle waits ~1 s for the speech recognizer: if a spoken command ("chao") lands around it, it was a word
     std::atomic<double> whistle_at_{-1}, last_command_t_{-10};
-    bool triggers_on_ = true, haptics_on_ = true;
+    bool triggers_on_ = true, haptics_on_ = true, wheel_resistance_ = true;
     float trigger_strength_ = 1.0f;
     uint32_t prev_buttons_ = 0;
     std::mutex status_mu_;

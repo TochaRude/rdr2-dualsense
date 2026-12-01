@@ -1738,6 +1738,161 @@ int run_selftests(const fs::path& data) {
             CHECK(has21("on_fire") && has21("grapple_struggle") && has21("hogtie_pull") && out21.r > out21.b,
                   "Continuous fire, grapple struggle, and hogtie states emit haptic cues and flame lightbar");
         }
+        {
+            // v2.2.0 tests: ice/cobblestone surfaces, shallow water, progressive heartbeat, carry weight, recipes, engine & features
+            CHECK(Surfaces::detail_for("ice_01") == "ice" && Surfaces::detail_for("ice_tarmac_01") == "ice" &&
+                      Surfaces::detail_for("cobblestone_01") == "cobblestone" &&
+                      Surfaces::detail_for("paving_slab_01") == "cobblestone" &&
+                      Surfaces::detail_for("brick_pavement_01") == "cobblestone",
+                  "v2.2.0 Surfaces::detail_for distinguishes ice and cobblestone sub-textures");
+            Surfaces surf22;
+            CHECK(surf22.classify_detail(0, false, 0.20f, 0.0f) != "water" &&
+                      surf22.classify_detail(0, false, 0.50f, 0.0f) == "water",
+                  "v2.2.0 shallow water (0.20) preserves ground surface while deep water (0.50) returns water");
+            CHECK(World::carry_weight_scale(1) > World::carry_weight_scale(2) &&
+                      World::carry_weight_scale(2) > World::carry_weight_scale(3),
+                  "v2.2.0 carry weight scales body > carcass > object");
+            CHECK(World::injury_heartbeat_bpm(45) == 0.0f &&
+                      World::injury_heartbeat_bpm(35) > 50.0f &&
+                      World::injury_heartbeat_bpm(10) > World::injury_heartbeat_bpm(35) &&
+                      World::injury_heartbeat_gain(10) > World::injury_heartbeat_gain(35),
+                  "v2.2.0 injury heartbeat scales progressively below 40% health core");
+
+            HapticLibrary lib22;
+            lib22.load(data / "haptics.json", nullptr);
+            static const char* kNew22Cues[] = {
+                "step_ice", "hoof_ice", "step_cobblestone", "hoof_cobblestone",
+                "cover_enter", "dive_roll", "camera_shutter", "binoc_zoom", "whistle_short", "whistle_long",
+                "lead_rein", "horse_brake", "horse_rear_land", "horse_hurt", "horse_bump",
+                "lasso_snap", "fish_release", "lure_twitch",
+                "steamboat_hum", "wagon_crash", "jump_board", "train_accel", "train_brake",
+                "ladder_rung", "slope_slide", "door_kick", "body_loot", "predator_maul"
+            };
+            bool all22 = true;
+            for (const char* name : kNew22Cues) {
+                Cue q; q.name = name; q.gain = 1.0f;
+                Stereo out_buf;
+                if (!lib22.render(q, out_buf) || out_buf.empty()) { all22 = false; break; }
+            }
+            CHECK(all22, "all 28 new v2.2.0 haptic recipes render non-empty stereo buffers");
+
+            Features f22;
+            f22.configure();
+            InputState in22; in22.t = 20.0;
+            GameSnapshot g22; g22.valid = true; g22.blocked = false; g22.halted = false; g22.health_core = 100;
+            OutputState out22; std::vector<Cue> c22;
+            auto has22 = [&](const std::string& n) {
+                return std::any_of(c22.begin(), c22.end(), [&](const Cue& c) { return c.name == n; });
+            };
+            f22.update(in22, g22, {
+                {WorldEvent::Life, 0, 1.0f, "cover_enter"},
+                {WorldEvent::Land, 0, 0.9f, "dive_roll"},
+                {WorldEvent::Life, 0, 0.85f, "camera_shutter"},
+                {WorldEvent::Life, 0, 0.6f, "binoc_zoom"},
+                {WorldEvent::Life, 0, 0.7f, "whistle_short"},
+                {WorldEvent::Horse, 0, 0.85f, "rear_land"},
+                {WorldEvent::Horse, 0, 0.75f, "horse_hurt"},
+                {WorldEvent::Horse, 0, 0.6f, "horse_bump"},
+                {WorldEvent::Land, 0, 0.8f, "wagon_crash"},
+                {WorldEvent::Life, 0, 1.0f, "jump_board"},
+                {WorldEvent::Door, 0.3f, 1.0f, "kick"},
+                {WorldEvent::Life, 0, 0.8f, "body_loot"},
+                {WorldEvent::Damage, 0, 0.9f, "predator_maul"}
+            }, nullptr, false, -1, 0, false, out22, c22);
+            CHECK(has22("cover_enter") && has22("dive_roll") && has22("camera_shutter") && has22("binoc_zoom") &&
+                      has22("whistle_short") && has22("horse_rear_land") && has22("horse_hurt") &&
+                      has22("horse_bump") && has22("wagon_crash") && has22("jump_board") &&
+                      has22("door_kick") && has22("body_loot") && has22("predator_maul"),
+                  "Features dispatches all new v2.2.0 WorldEvent causes");
+
+            c22.clear(); in22.t = 21.0;
+            g22.health_core = 30;
+            g22.leading_horse = true; g22.speed = 1.8f;
+            g22.on_ladder = true;
+            g22.sliding = true;
+            f22.update(in22, g22, {}, nullptr, false, -1, 0, false, out22, c22);
+            CHECK(has22("heartbeat") && has22("lead_rein") && has22("ladder_rung") && has22("slope_slide"),
+                  "v2.2.0 continuous states (progressive heartbeat <40%, lead_rein, ladder_rung, slope_slide) emit cues");
+
+            c22.clear(); in22.t = 21.05;
+            g22.leading_horse = false; g22.on_ladder = false; g22.sliding = false;
+            g22.on_mount = true; g22.horse_braking = true; g22.horse_brake_decel = 0.8f;
+            g22.in_boat = true; g22.in_steamboat = true; g22.speed = 6.0f;
+            f22.update(in22, g22, {}, nullptr, false, -1, 0, false, out22, c22);
+            CHECK(has22("horse_brake") && has22("steamboat_hum"),
+                  "v2.2.0 horse_braking and steamboat_hum emit cues");
+
+            // WeaponEngine: lasso_snap & fish_release
+            Calibration cal22;
+            Settings set22;
+            auto lasso_j = nlohmann::json::parse(R"({"id":"WEAPON_LASSO","type":"tension","tension":{"catch":"lasso_catch"}})");
+            WeaponEngine lasso_eng(lasso_j, cal22, set22, {});
+            InputState lin; lin.t = 1.0; lin.r2 = 0;
+            GameHints lgh; lgh.valid = true; lgh.lasso_attached = true; lgh.lasso_pull = 0.7f;
+            lasso_eng.update(lin, lgh);
+            lin.t = 1.1; lgh.lasso_attached = false; lgh.lasso_pull = 0.0f;
+            auto lf = lasso_eng.update(lin, lgh);
+            bool got_snap = std::any_of(lf.cues.begin(), lf.cues.end(), [](const Cue& c) { return c.name == "lasso_snap"; });
+            CHECK(got_snap, "v2.2.0 WeaponEngine emits lasso_snap when catch breaks free");
+
+            auto rod_j = nlohmann::json::parse(R"({"id":"WEAPON_FISHINGROD","type":"tension","tension":{}})");
+            WeaponEngine rod_eng(rod_j, cal22, set22, {});
+            InputState rin; rin.t = 1.0;
+            GameHints rgh; rgh.valid = true; rgh.fishing.active = true; rgh.fishing.state = 12;
+            rod_eng.update(rin, rgh);
+            rin.t = 1.1; rgh.fishing.state = 1;
+            auto rf = rod_eng.update(rin, rgh);
+            bool got_rel = std::any_of(rf.cues.begin(), rf.cues.end(), [](const Cue& c) { return c.name == "fish_release"; });
+            CHECK(got_rel, "v2.2.0 WeaponEngine emits fish_release when leaving in-hand fishing state");
+
+            // Slow R3 reel clicks during lure retrieval (state == 6, fs.reel == 0) + Hold-to-Reel fallback
+            WeaponEngine reel_eng(rod_j, cal22, set22, {});
+            GameHints rlh; rlh.valid = true; rlh.fishing.active = true; rlh.fishing.state = 6; rlh.fishing.reel = 0.0f;
+            int r3_clicks = 0;
+            for (int step = 0; step <= 36; ++step) {
+                InputState rlin;
+                rlin.t = 10.0 + step * 0.05;
+                float a = float(step) * (2.0f * kPi / 36.0f);
+                rlin.rx = int(std::lround(128.0f + 110.0f * std::cos(a)));
+                rlin.ry = int(std::lround(128.0f + 110.0f * std::sin(a)));
+                auto rlf = reel_eng.update(rlin, rlh);
+                for (const auto& c : rlf.cues) if (c.name == "reel_click") ++r3_clicks;
+            }
+            CHECK(r3_clicks >= 20 && r3_clicks <= 26, "v2.2.0 slow R3 rotation emits distinct reel_click ratchet teeth while retrieving lure");
+
+            WeaponEngine hold_eng(rod_j, cal22, set22, {});
+            GameHints hlh; hlh.valid = true; hlh.fishing.active = true; hlh.fishing.state = 6; hlh.fishing.reel = 0.5f;
+            int hold_clicks = 0;
+            for (int step = 0; step < 15; ++step) {
+                InputState hlin;
+                hlin.t = 20.0 + step * 0.04;
+                auto hlf = hold_eng.update(hlin, hlh);
+                for (const auto& c : hlf.cues) if (c.name == "reel_click") ++hold_clicks;
+            }
+            CHECK(hold_clicks >= 2, "v2.2.0 Hold-to-Reel fallback emits reel_click cues");
+            CHECK(config().flag("Triggers", "WheelResistance", true) == true,
+                  "v2.2.0 [Triggers] WheelResistance defaults to enabled");
+            {
+                fs::path sync_ini = fs::temp_directory_path() / ("dsr2_sync_test_" + std::to_string(GetCurrentProcessId()) + ".ini");
+                {
+                    std::ofstream o(sync_ini);
+                    o << "[General]\nDefaultsVersion=3\n[Triggers]\nEnabled=1\nStrength=1.25\n";
+                }
+                Config scfg;
+                scfg.load(sync_ini.wstring());
+                std::string disk;
+                {
+                    std::ifstream in(sync_ini);
+                    disk.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+                }
+                std::error_code ec;
+                fs::remove(sync_ini, ec);
+                CHECK(std::fabs(scfg.num("Triggers", "Strength", 0.0f) - 1.25f) < 1e-4f &&
+                          scfg.flag("Triggers", "WheelResistance", false) == true &&
+                          disk.find("WheelResistance=1") != std::string::npos,
+                      "v2.2.0 Config::load auto-syncs missing default options into existing ini while keeping user values");
+            }
+        }
     }
     printf("selftest: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;

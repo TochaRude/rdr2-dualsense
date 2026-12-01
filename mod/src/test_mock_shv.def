@@ -8,6 +8,7 @@ EXPORTS
     ?nativePush64@@YAX_K@Z = mock_nativePush64
     ?nativeCall@@YAPEA_KXZ = mock_nativeCall
     ?worldGetAllPeds@@YAHPEAHH@Z = mock_worldGetAllPeds
+    ?worldGetAllVehicles@@YAHPEAHH@Z = mock_worldGetAllVehicles
     ?getGameVersion@@YA?AW4eGameVersion@@XZ = mock_getGameVersion
     ?getGlobalPtr@@YAPEA_KH@Z = mock_getGlobalPtr
     ?getScriptHandleBaseAddress@@YAPEAEH@Z = mock_getScriptHandleBaseAddress

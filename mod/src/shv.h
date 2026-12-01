@@ -16,6 +16,7 @@ void shv_nativeInit(uint64_t hash);
 void shv_nativePush64(uint64_t value);
 uint64_t* shv_nativeCall();
 int shv_worldGetAllPeds(int* arr, int size);
+int shv_worldGetAllVehicles(int* arr, int size);
 int shv_getGameVersion();
 uint64_t* shv_getGlobalPtr(int globalId);     // script global slot (8 bytes each)
 uint8_t* shv_getScriptHandleBaseAddress(int handle);   // the game object behind a script handle (read only!)

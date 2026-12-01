@@ -111,8 +111,8 @@ private:
     fx::Block update_auto(int raw, double now, EngineFrame& f);
     fx::Block update_bow(int raw, double now, EngineFrame& f);
     fx::Block update_melee(int raw, uint32_t pressed, double now, EngineFrame& f, const GameHints& g);
-    fx::Block update_tension(int raw, uint32_t pressed, double now, EngineFrame& f, const GameHints& g);
-    fx::Block update_fishing(int raw, double now, EngineFrame& f, const GameHints& g);
+    fx::Block update_tension(const InputState& in, uint32_t pressed, double now, EngineFrame& f, const GameHints& g);
+    fx::Block update_fishing(const InputState& in, double now, EngineFrame& f, const GameHints& g);
     void analyse(double now);
 
     nlohmann::json p_;
@@ -184,6 +184,10 @@ private:
     float fish_peak_ = 0, reel_acc_ = 0;
     double fish_t_ = 0, bite_until_ = 0, nibble_until_ = 0, next_surge_ = 0, next_flop_ = 0, flop_until_ = 0;
     double cast_start_t_ = -1, cast_pulse_until_ = -10;
+    double next_lure_twitch_ = -10;
+    bool reel_angle_ok_ = false;
+    float reel_angle_prev_ = 0.0f, reel_angle_acc_ = 0.0f;
+    double reel_stick_t_ = -10.0, last_reel_click_t_ = -10.0;
     float game_grit_ = 0, game_tremor_ = 0, game_kick_mult_ = 1;
     // in game the kick comes with the game's real shot, not with the break
     bool in_game_ = false;

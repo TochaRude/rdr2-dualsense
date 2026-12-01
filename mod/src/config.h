@@ -27,7 +27,9 @@ public:
 
 private:
     void migrate();                                // older defaults still untouched -> the current ones
+    void sync_missing_keys();                      // append any newly added default keys into existing ini files
     bool migrating_ = false;
+    bool syncing_ = false;
     mutable std::shared_mutex mu_;                 // the settings page writes while other threads read
     std::mutex write_mu_;                          // serializes read-modify-write in set()/set_many()
     std::map<std::string, std::string> values_;

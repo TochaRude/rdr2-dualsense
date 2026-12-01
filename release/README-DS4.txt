@@ -1,4 +1,4 @@
-DualSense for RDR2  v2.1.0-ds4-exp.1  -  Experimental DualShock 4 Edition (by OldKrab & TochaRude)
+DualSense for RDR2  v2.2.0-ds4-exp.1  -  Experimental DualShock 4 Edition (by OldKrab & TochaRude)
 ====================================================================================================
 
 EXPERIMENTAL RELEASE FOR SONY DUALSHOCK 4 (PS4) CONTROLLERS (USB, BLUETOOTH & WIRELESS ADAPTOR)
@@ -58,8 +58,8 @@ WHAT WORKS ON DUALSHOCK 4
   triggers pass cleanly through to RDR2 without interference.
 - PlayStation Button Icons & 8-Language Menu: Full in-game settings page under
   Pause > Settings > Controls > Controller > DualSense (63 options, auto-translated).
-- Enhanced Dual-Motor Rumble Emulation: Translates all 231 haptic recipes (footsteps by surface &
-  11 sub-textures, horse hooves, gunshots, bow draw, lasso struggle, wild horse taming, grappling,
+- Enhanced Dual-Motor Rumble Emulation: Translates all 259 haptic recipes (footsteps by surface &
+  13 sub-textures, horse hooves, gunshots, bow draw, lasso struggle, wild horse taming, grappling,
   hogtying, fire, containers, weather, explosions, directional hits, cutscenes, etc.) plus the game's
   own native rumble cleanly onto the DS4's left/right rumble motors.
 - Full Reactive Lightbar: Muzzle flash, flames, hits, Dead Eye, Eagle Eye, lit fuses, carried lantern,

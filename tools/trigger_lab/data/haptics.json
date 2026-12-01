@@ -625,7 +625,10 @@
     {"type": "noise", "lo": 120, "hi": 320, "attack_ms": 12, "decay_ms": 45, "amp": 0.28, "pan": 0.55}
   ]},
   "fish_hooked": {"_doc": "the strike: the hook sets, the rod loads", "gain": 1.0, "layers": [{"type": "tone", "hz": 85, "to_hz": 55, "attack_ms": 2, "decay_ms": 70, "amp": 0.9, "pan": 0.0}, {"type": "click", "hz": 240, "cycles": 1, "amp": 0.5, "pan": 0.0}]},
-  "reel_click": {"_doc": "one tooth of the reel's ratchet", "gain": 1.0, "layers": [{"type": "click", "hz": 320, "cycles": 1, "amp": 0.45, "pan": 0.35}]},
+  "reel_click": {"_doc": "one fine tooth of the reel's ratchet", "gain": 1.0, "layers": [
+    {"type": "click", "hz": 300, "cycles": 1.2, "amp": 0.90, "pan": 0.35},
+    {"type": "tone", "hz": 145, "to_hz": 95, "attack_ms": 0.5, "decay_ms": 6, "amp": 0.50, "pan": 0.35}
+  ]},
   "line_snap": {"_doc": "the line parts: a crack, then nothing pulling", "gain": 1.0, "layers": [{"type": "click", "hz": 280, "cycles": 2, "amp": 1.0, "pan": 0.0}, {"type": "noise", "lo": 120, "hi": 400, "decay_ms": 30, "amp": 0.6, "pan": 0.0}, {"type": "tone", "hz": 60, "to_hz": 35, "delay_ms": 20, "decay_ms": 90, "amp": 0.5, "pan": 0.0}]},
   "line_slack": {"_doc": "the fish throws the hook: the line goes limp", "gain": 1.0, "layers": [{"type": "tone", "hz": 55, "to_hz": 35, "attack_ms": 10, "decay_ms": 120, "amp": 0.45, "pan": 0.0}]},
   "fish_landed": {"_doc": "the fish swings in out of the water", "gain": 1.0, "layers": [{"type": "noise", "lo": 60, "hi": 250, "attack_ms": 10, "decay_ms": 90, "amp": 0.5, "pan": 0.0}, {"type": "tone", "hz": 70, "to_hz": 45, "delay_ms": 60, "decay_ms": 80, "amp": 0.7, "pan": 0.0}]},
@@ -937,5 +940,120 @@
     {"type": "click", "hz": 270, "cycles": 1.5, "amp": 0.9},
     {"type": "tone", "hz": 132, "to_hz": 100, "attack_ms": 1, "decay_ms": 34, "amp": 0.75},
     {"type": "tone", "hz": 70, "to_hz": 52, "attack_ms": 2, "decay_ms": 26, "amp": 0.55}
+  ]},
+  "step_ice": {"_doc": "frozen ice: sharp glassy crunch and slippery slide", "gain": 1.0, "variants": 4, "layers": [
+    {"type": "click", "hz": 320, "cycles": 1.5, "amp": 0.65},
+    {"type": "noise", "lo": 180, "hi": 360, "attack_ms": 2, "decay_ms": 32, "amp": 0.45},
+    {"type": "tone", "hz": 140, "to_hz": 95, "attack_ms": 1, "decay_ms": 20, "amp": 0.4}
+  ]},
+  "hoof_ice": {"_doc": "hoof on frozen ice: crisp brittle crackle and slide", "gain": 1.1, "variants": 4, "layers": [
+    {"type": "click", "hz": 340, "cycles": 2.0, "amp": 0.85},
+    {"type": "noise", "lo": 160, "hi": 350, "attack_ms": 2, "decay_ms": 36, "amp": 0.5},
+    {"type": "tone", "hz": 120, "to_hz": 78, "attack_ms": 1, "decay_ms": 24, "amp": 0.55}
+  ]},
+  "step_cobblestone": {"_doc": "cobblestone street: crisp rounded stone tap", "gain": 0.95, "variants": 4, "layers": [
+    {"type": "click", "hz": 280, "cycles": 1.3, "amp": 0.65},
+    {"type": "tone", "hz": 92, "to_hz": 64, "attack_ms": 1, "decay_ms": 18, "amp": 0.6}
+  ]},
+  "hoof_cobblestone": {"_doc": "shod hoof on cobblestones: iconic town clack", "gain": 1.15, "variants": 4, "layers": [
+    {"type": "click", "hz": 330, "cycles": 1.6, "amp": 0.95},
+    {"type": "tone", "hz": 115, "to_hz": 74, "attack_ms": 1, "decay_ms": 24, "amp": 0.7}
+  ]},
+  "cover_enter": {"_doc": "snapping into cover against wood or stone", "gain": 0.85, "variants": 2, "layers": [
+    {"type": "tone", "hz": 85, "to_hz": 48, "attack_ms": 2, "decay_ms": 48, "amp": 0.75},
+    {"type": "noise", "lo": 70, "hi": 190, "attack_ms": 4, "decay_ms": 55, "amp": 0.35}
+  ]},
+  "dive_roll": {"_doc": "combat dive impact and shoulder roll", "gain": 1.1, "variants": 2, "layers": [
+    {"type": "tone", "hz": 78, "to_hz": 38, "attack_ms": 2, "decay_ms": 95, "amp": 0.95},
+    {"type": "noise", "lo": 60, "hi": 210, "attack_ms": 4, "decay_ms": 120, "amp": 0.55},
+    {"type": "tone", "hz": 64, "to_hz": 42, "attack_ms": 6, "decay_ms": 65, "amp": 0.6, "delay_ms": 85}
+  ]},
+  "camera_shutter": {"_doc": "mechanical folding camera shutter click", "gain": 0.9, "layers": [
+    {"type": "click", "hz": 340, "cycles": 2.0, "amp": 0.9},
+    {"type": "click", "hz": 220, "cycles": 1.5, "amp": 0.65, "delay_ms": 22}
+  ]},
+  "binoc_zoom": {"_doc": "binoculars brass focus wheel notch", "gain": 0.6, "layers": [
+    {"type": "click", "hz": 260, "cycles": 1.2, "amp": 0.75}
+  ]},
+  "whistle_short": {"_doc": "quick horse call lip pulse", "gain": 0.7, "layers": [
+    {"type": "tone", "hz": 185, "to_hz": 240, "attack_ms": 8, "decay_ms": 55, "amp": 0.6}
+  ]},
+  "whistle_long": {"_doc": "sustained horse call whistle", "gain": 0.8, "layers": [
+    {"type": "tone", "hz": 175, "to_hz": 225, "attack_ms": 12, "decay_ms": 140, "amp": 0.65}
+  ]},
+  "lead_rein": {"_doc": "subtle leather rein sway while leading horse on foot", "gain": 0.55, "variants": 2, "layers": [
+    {"type": "noise", "lo": 60, "hi": 160, "attack_ms": 12, "decay_ms": 65, "amp": 0.45},
+    {"type": "tone", "hz": 68, "to_hz": 54, "attack_ms": 10, "decay_ms": 45, "amp": 0.35}
+  ]},
+  "horse_brake": {"_doc": "horse sliding to a halt: hooves skidding in dirt", "gain": 1.05, "variants": 2, "layers": [
+    {"type": "noise", "lo": 75, "hi": 260, "attack_ms": 6, "decay_ms": 110, "amp": 0.75},
+    {"type": "tone", "hz": 72, "to_hz": 44, "attack_ms": 4, "decay_ms": 85, "amp": 0.7}
+  ]},
+  "horse_rear_land": {"_doc": "heavy front-hoof slam after horse rears", "gain": 1.2, "layers": [
+    {"type": "tone", "hz": 82, "to_hz": 36, "attack_ms": 2, "decay_ms": 95, "amp": 1.0},
+    {"type": "click", "hz": 210, "cycles": 2.0, "amp": 0.8},
+    {"type": "tone", "hz": 68, "to_hz": 38, "attack_ms": 2, "decay_ms": 75, "amp": 0.75, "delay_ms": 45}
+  ]},
+  "horse_hurt": {"_doc": "horse taking damage: heavy shudder", "gain": 1.15, "layers": [
+    {"type": "tone", "hz": 90, "to_hz": 42, "attack_ms": 2, "decay_ms": 120, "amp": 0.95},
+    {"type": "noise", "lo": 80, "hi": 240, "attack_ms": 3, "decay_ms": 90, "amp": 0.6}
+  ]},
+  "horse_bump": {"_doc": "horse collision jolt", "gain": 1.1, "layers": [
+    {"type": "tone", "hz": 75, "to_hz": 38, "attack_ms": 1, "decay_ms": 85, "amp": 0.95},
+    {"type": "click", "hz": 180, "cycles": 1.5, "amp": 0.65}
+  ]},
+  "lasso_snap": {"_doc": "lasso rope breaking free or snapping slack", "gain": 0.95, "layers": [
+    {"type": "click", "hz": 310, "cycles": 2.0, "amp": 0.9},
+    {"type": "tone", "hz": 135, "to_hz": 62, "attack_ms": 1, "decay_ms": 48, "amp": 0.65}
+  ]},
+  "fish_release": {"_doc": "gentle splash releasing caught fish back into water", "gain": 0.8, "layers": [
+    {"type": "noise", "lo": 90, "hi": 300, "attack_ms": 10, "decay_ms": 130, "amp": 0.65},
+    {"type": "tone", "hz": 95, "to_hz": 55, "attack_ms": 6, "decay_ms": 80, "amp": 0.45}
+  ]},
+  "lure_twitch": {"_doc": "light rod-tip flick while waiting for a bite", "gain": 0.65, "layers": [
+    {"type": "click", "hz": 240, "cycles": 1.4, "amp": 0.7},
+    {"type": "tone", "hz": 115, "to_hz": 85, "attack_ms": 2, "decay_ms": 24, "amp": 0.4}
+  ]},
+  "steamboat_hum": {"_doc": "steady steam engine thrum on riverboats", "gain": 0.75, "layers": [
+    {"type": "tone", "hz": 44, "to_hz": 42, "attack_ms": 15, "decay_ms": 160, "amp": 0.65},
+    {"type": "tone", "hz": 88, "to_hz": 84, "attack_ms": 15, "decay_ms": 130, "amp": 0.3}
+  ]},
+  "wagon_crash": {"_doc": "heavy timber wagon impact", "gain": 1.25, "layers": [
+    {"type": "tone", "hz": 72, "to_hz": 34, "attack_ms": 1, "decay_ms": 140, "amp": 1.0},
+    {"type": "click", "hz": 220, "cycles": 2.5, "amp": 0.9},
+    {"type": "noise", "lo": 70, "hi": 280, "attack_ms": 3, "decay_ms": 150, "amp": 0.75}
+  ]},
+  "jump_board": {"_doc": "leaping from horse onto moving wagon or train", "gain": 1.1, "layers": [
+    {"type": "tone", "hz": 88, "to_hz": 45, "attack_ms": 2, "decay_ms": 85, "amp": 0.9},
+    {"type": "click", "hz": 210, "cycles": 1.8, "amp": 0.75}
+  ]},
+  "train_accel": {"_doc": "locomotive steam chug while accelerating", "gain": 0.85, "layers": [
+    {"type": "tone", "hz": 52, "to_hz": 44, "attack_ms": 8, "decay_ms": 110, "amp": 0.7},
+    {"type": "noise", "lo": 90, "hi": 240, "attack_ms": 12, "decay_ms": 95, "amp": 0.45}
+  ]},
+  "train_brake": {"_doc": "iron train brakes grinding against rails", "gain": 0.95, "layers": [
+    {"type": "noise", "lo": 160, "hi": 360, "attack_ms": 8, "decay_ms": 140, "amp": 0.7},
+    {"type": "tone", "hz": 125, "to_hz": 110, "attack_ms": 6, "decay_ms": 120, "amp": 0.5}
+  ]},
+  "ladder_rung": {"_doc": "hand/foot gripping wooden or iron ladder rung", "gain": 0.8, "variants": 2, "layers": [
+    {"type": "click", "hz": 230, "cycles": 1.3, "amp": 0.75},
+    {"type": "tone", "hz": 96, "to_hz": 68, "attack_ms": 2, "decay_ms": 28, "amp": 0.55}
+  ]},
+  "slope_slide": {"_doc": "boots scraping down loose dirt or scree slope", "gain": 0.85, "variants": 2, "layers": [
+    {"type": "noise", "lo": 80, "hi": 280, "attack_ms": 6, "decay_ms": 120, "amp": 0.75},
+    {"type": "tone", "hz": 64, "to_hz": 48, "attack_ms": 8, "decay_ms": 80, "amp": 0.45}
+  ]},
+  "door_kick": {"_doc": "slamming or kicking open a door at speed", "gain": 1.2, "layers": [
+    {"type": "tone", "hz": 86, "to_hz": 38, "attack_ms": 1, "decay_ms": 110, "amp": 1.0},
+    {"type": "click", "hz": 260, "cycles": 2.0, "amp": 0.9}
+  ]},
+  "body_loot": {"_doc": "rifling through pockets and satchel", "gain": 0.75, "layers": [
+    {"type": "noise", "lo": 70, "hi": 210, "attack_ms": 8, "decay_ms": 75, "amp": 0.55},
+    {"type": "click", "hz": 190, "cycles": 1.2, "amp": 0.45, "delay_ms": 30}
+  ]},
+  "predator_maul": {"_doc": "ferocious predator grapple and clawing", "gain": 1.3, "layers": [
+    {"type": "tone", "hz": 74, "to_hz": 34, "attack_ms": 1, "decay_ms": 135, "amp": 1.0},
+    {"type": "noise", "lo": 95, "hi": 340, "attack_ms": 2, "decay_ms": 125, "amp": 0.85},
+    {"type": "click", "hz": 290, "cycles": 2.0, "amp": 0.8, "delay_ms": 18}
   ]}
 }
