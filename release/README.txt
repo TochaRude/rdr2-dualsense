@@ -1,10 +1,10 @@
-DualSense for RDR2  v2.2.0  -  Community Edition (by OldKrab, continued by TochaRude)
+DualSense for RDR2  v2.2.1  -  Community Edition (by OldKrab, continued by TochaRude)
 =================================================================================
 
 Full PlayStation DualSense support for Red Dead Redemption 2 on PC (Steam, Rockstar Games Launcher,
 and Epic Games) — over USB or Bluetooth: adaptive triggers for all 93 weapons, 259 HD voice-coil
 haptic recipes, reactive lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim,
-native PlayStation icons, and a 63-option in-game menu in 8 languages.
+native PlayStation icons, and a 63-option in-game menu in 9 languages.
 
 
 REQUIREMENTS
@@ -144,6 +144,10 @@ Source code (MIT): https://github.com/TochaRude/rdr2-dualsense
 
 CHANGES
 -------
+2.2.1  - Fixed ERROR:FFFFFFFF crash when opening Settings > Controls > Controller > DualSense
+         (restored clean startup_data.rpf and added null-handle guard in settings_ui.cpp).
+       - Added Traditional Chinese (zh-tw) in-game menu translation and opened custom language
+         support in translations.json (Language=zh-tw / custom code in DualSenseRDR2.ini).
 2.2.0  - Added new world & tool haptics: taking cover, combat dive rolls, handheld camera shutter
          trigger resistance + click, binoculars zoom notches, short/long manual whistles, leading a
          horse on foot, horse braking/skidding, rear-landing thuds, horse bumps/injuries, steamboat

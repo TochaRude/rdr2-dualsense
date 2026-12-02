@@ -75,8 +75,10 @@ void create_store(double now) {
             DATABINDING_ADD_DATA_INT(h, "step", SettingsMenu::kPercentStep);
         } else {
             Hash options = DATABINDING_ADD_HASH_ARRAY(h, "options");
-            for (const std::string& label : SettingsMenu::option_labels(e))
-                DATABINDING_INSERT_HASH_TO_ARRAY(options, joaat(label.c_str()), -1);
+            if (options) {
+                for (const std::string& label : SettingsMenu::option_labels(e))
+                    DATABINDING_INSERT_HASH_TO_ARRAY(options, joaat(label.c_str()), -1);
+            }
         }
         DATABINDING_ADD_DATA_INT(h, "value", v);
         DATABINDING_ADD_DATA_STRING(h, "prompt", "");

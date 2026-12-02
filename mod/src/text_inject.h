@@ -24,12 +24,16 @@ inline std::string game_lang_code(int id) {
     case 5: return "pt";
     case 6: return "pl";
     case 7: return "ru";
-    case 11: return "es";  // Latin American / Mexican Spanish
-    default: return "en";  // Korean, Chinese, Japanese, or unknown -> English fallback
+    case 8: return "ko";
+    case 9: return "zh-tw";   // Traditional Chinese
+    case 10: return "ja";
+    case 11: return "es";     // Latin American / Mexican Spanish
+    case 12: return "zh-cn";  // Simplified Chinese
+    default: return "en";
     }
 }
 
-// Parses [General] Language=auto|en|de|fr|es|it|pt|pl|ru; returns "" for auto, or normalized language code.
+// Parses [General] Language=auto|en|de|fr|es|it|pt|pl|ru|zh-tw|...; returns "" for auto, or normalized language code.
 inline std::string parse_language_override(const std::string& raw) {
     std::string s;
     for (unsigned char c : raw)
@@ -43,9 +47,26 @@ inline std::string parse_language_override(const std::string& raw) {
     if (s == "pt" || s == "por" || s == "pt-br" || s == "pt_br" || s == "portuguese" || s == "portugues") return "pt";
     if (s == "pl" || s == "pol" || s == "polish" || s == "polski") return "pl";
     if (s == "ru" || s == "rus" || s == "russian") return "ru";
-    if (s.size() == 2 && std::isalpha(static_cast<unsigned char>(s[0])) &&
-        std::isalpha(static_cast<unsigned char>(s[1])))
-        return s;
+    if (s == "zh-tw" || s == "zh_tw" || s == "zhtw" || s == "cht" || s == "zh-hant" || s == "traditional" ||
+        s == "traditionalchinese")
+        return "zh-tw";
+    if (s == "zh-cn" || s == "zh_cn" || s == "zhcn" || s == "chs" || s == "zh-hans" || s == "simplified" ||
+        s == "simplifiedchinese")
+        return "zh-cn";
+    if (s == "ja" || s == "jp" || s == "jpn" || s == "japanese") return "ja";
+    if (s == "ko" || s == "kr" || s == "kor" || s == "korean") return "ko";
+    if (s.size() >= 2 && s.size() <= 7 &&
+        std::isalpha(static_cast<unsigned char>(s[0])) && std::isalpha(static_cast<unsigned char>(s[1]))) {
+        bool ok = true;
+        for (unsigned char c : s) {
+            if (!std::isalpha(c) && c != '-' && c != '_') { ok = false; break; }
+            if (c == '_') c = '-';
+        }
+        if (ok) {
+            for (char& ch : s) if (ch == '_') ch = '-';
+            return s;
+        }
+    }
     return "en";
 }
 

@@ -1181,11 +1181,14 @@ int run_selftests(const fs::path& data) {
               "Unsupported language (JP) falls back to English");
         CHECK(game_lang_code(0) == "en" && game_lang_code(1) == "fr" && game_lang_code(2) == "de" &&
                   game_lang_code(3) == "it" && game_lang_code(4) == "es" && game_lang_code(5) == "pt" &&
-                  game_lang_code(6) == "pl" && game_lang_code(7) == "ru" && game_lang_code(11) == "es" &&
-                  game_lang_code(8) == "en" && game_lang_code(10) == "en" && game_lang_code(99) == "en",
-              "GET_CURRENT_LANGUAGE mapping and English fallback for unsupported game languages");
+                  game_lang_code(6) == "pl" && game_lang_code(7) == "ru" && game_lang_code(8) == "ko" &&
+                  game_lang_code(9) == "zh-tw" && game_lang_code(10) == "ja" && game_lang_code(11) == "es" &&
+                  game_lang_code(12) == "zh-cn" && game_lang_code(99) == "en",
+              "GET_CURRENT_LANGUAGE mapping and English fallback for unknown game languages");
         CHECK(parse_language_override("auto").empty() && parse_language_override("Deutsch") == "de" &&
-                  parse_language_override("pt-br") == "pt" && parse_language_override("unknown_xyz") == "en",
+                  parse_language_override("pt-br") == "pt" && parse_language_override("zh-tw") == "zh-tw" &&
+                  parse_language_override("cht") == "zh-tw" && parse_language_override("zh-cn") == "zh-cn" &&
+                  parse_language_override("tr") == "tr" && parse_language_override("unknown_xyz") == "en",
               "General.Language override parser");
         {
             std::ifstream trf(data / "translations.json");
@@ -1198,7 +1201,7 @@ int run_selftests(const fs::path& data) {
                 if (e.help && e.help[0]) req_keys.push_back(std::string(e.label_key) + "_DESC");
                 for (const auto& ch : e.choices) req_keys.push_back(ch.label);
             }
-            for (const char* code : {"de", "fr", "es", "it", "pt", "pl", "ru"}) {
+            for (const char* code : {"de", "fr", "es", "it", "pt", "pl", "ru", "zh-tw"}) {
                 std::map<std::string, std::string> dict;
                 if (tr.is_object() && tr.contains(code) && tr[code].is_object())
                     for (auto& [k, v] : tr[code].items())

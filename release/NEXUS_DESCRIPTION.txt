@@ -2,10 +2,10 @@
 
 NAME:     DualSense for RDR2 - Reworked
 URL:      https://www.nexusmods.com/reddeadredemption2/mods/11933
-VERSION:  2.2.0
+VERSION:  2.2.1
 CATEGORY: Gameplay
 SUMMARY (short):
-Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 93 weapons, 259 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 8 languages.
+Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 93 weapons, 259 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 9 languages.
 
 --- DESCRIPTION ---
 
@@ -100,7 +100,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [/list]
 [/spoiler]
 
-[color=#e0a856][b]Full Feature Details (v2.2.0)[/b][/color]
+[color=#e0a856][b]Full Feature Details (v2.2.1)[/b][/color]
 [spoiler]
 [b]Adaptive Triggers (93 Weapons & Gameplay)[/b]
 [list]
@@ -143,6 +143,10 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*]Bluetooth haptics format thanks to [url=https://apps.sdore.me/SAxense]SAxense[/url][/*]
 [*]Russian localization review by [url=https://forums.nexusmods.com/profile/45917332-anothercoreas/]Anothercoreas[/url][/*]
 [/list]
+
+--- CHANGELOG 2.2.1 (for Nexus file changelog box, concise) ---
+- Fixed ERROR:FFFFFFFF crash when opening Settings > Controls > Controller > DualSense (restored clean startup_data.rpf and added defensive UI binding guard)
+- Added full Traditional Chinese (zh-tw) menu translation and opened custom language support in translations.json
 
 --- CHANGELOG 2.2.0 (for Nexus file changelog box, concise) ---
 - Added cover entry, combat dive rolls, camera shutter resistance + click, binoculars zoom notches, short/long manual whistles, leading a horse on foot, horse braking/skidding, rear landings, horse collisions/injuries, steamboat hum, wagon crashes, horse-to-wagon/train jump-boarding, train acceleration/braking, ladder rungs, slope sliding, door kicks, body looting, and predator maulings
