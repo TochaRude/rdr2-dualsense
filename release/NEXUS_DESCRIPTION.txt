@@ -2,10 +2,10 @@
 
 NAME:     DualSense for RDR2 - Reworked
 URL:      https://www.nexusmods.com/reddeadredemption2/mods/11933
-VERSION:  2.2.1
+VERSION:  2.2.2
 CATEGORY: Gameplay
 SUMMARY (short):
-Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 93 weapons, 259 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 9 languages.
+Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 94 weapons, 258 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 9 languages.
 
 --- DESCRIPTION ---
 
@@ -100,7 +100,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [/list]
 [/spoiler]
 
-[color=#e0a856][b]Full Feature Details (v2.2.1)[/b][/color]
+[color=#e0a856][b]Full Feature Details (v2.2.2)[/b][/color]
 [spoiler]
 [b]Adaptive Triggers (93 Weapons & Gameplay)[/b]
 [list]
@@ -128,7 +128,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [list]
 [*]Pause menu expanded from 27 to [b]63 options[/b] across [b]8 languages[/b], plus global [b]Trigger Strength[/b] (0–200%) and [b]6 Touchpad gestures[/b] (Calm/Pat Horse, Eagle Eye, Map, Satchel, Journal, Cinematic Camera, Long Whistle, etc.).[/*]
 [*]Added Bow draw/creaks, Lasso struggle, Fishing tension, Melee triggers, Quick-Draw tension, manual lever/bolt/pump cycling with dirty-gun slips, and full [b]93-weapon[/b] coverage.[/*]
-[*]Expanded haptics to [b]259 recipes[/b]: Eagle Eye, lit fuses, burning alive, progressive gun cleaning, wild horse taming/hitching/reviving/braking/leading, fistfight grappling, hogtying, opening chests/drawers, tracking & studying animals, camera shutter, binoculars zoom, boat/steamboat/train/wagon dynamics, ladders, slope sliding, door kicks, velocity landings, consecutive explosions, and 13 terrain sub-textures.[/*]
+[*]Expanded haptics to [b]258 recipes[/b]: Eagle Eye, lit fuses, burning alive, progressive gun cleaning, wild horse taming/hitching/reviving/braking/leading, fistfight grappling, hogtying, opening chests/drawers, tracking & studying animals, binoculars zoom, boat/steamboat/train/wagon dynamics, ladders, slope sliding, door kicks, velocity landings, consecutive explosions, and 13 terrain sub-textures.[/*]
 [*]Added Player LED modes & brightness scaling, Idle Lightbar Colour presets/#RRGGBB, anti-pink Time-of-Day, true LED/Mute-LED shutoff in menus & on exit, Windows USB audio mute diagnostics, and genuine USB speaker sounds.[/*]
 [*]Fixed ScriptHookRDR2 V2 save/load crashes, USB haptics menu-lock, gyro drift, lasso audio overlap, menu confirm glitches, and added an optional [b]DualShock 4 Experimental[/b] edition.[/*]
 [/list]
@@ -143,6 +143,11 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*]Bluetooth haptics format thanks to [url=https://apps.sdore.me/SAxense]SAxense[/url][/*]
 [*]Russian localization review by [url=https://forums.nexusmods.com/profile/45917332-anothercoreas/]Anothercoreas[/url][/*]
 [/list]
+
+--- CHANGELOG 2.2.2 (for Nexus file changelog box, concise) ---
+- Fixed manual-cocking desync so already-cocked guns never stay stuck in cocking mode (auto-resyncs on real shots & ready-state recovery)
+- Fixed Binoculars zoom haptic clicks using live camera FOV tracking and added Improved Binoculars support
+- Enabled the mechanical Camera R2 shutter trigger detent without requiring L2 (removed unreliable camera shutter haptic click)
 
 --- CHANGELOG 2.2.1 (for Nexus file changelog box, concise) ---
 - Fixed ERROR:FFFFFFFF crash when opening Settings > Controls > Controller > DualSense (restored clean startup_data.rpf and added defensive UI binding guard)

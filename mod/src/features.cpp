@@ -522,7 +522,7 @@ void Features::update(const InputState& in, const GameSnapshot& g, std::vector<W
                 {"train_board", "train_board"}, {"train_leave", "train_leave"},
                 {"container_open", "container_open"}, {"container_close", "container_close"},
                 {"hogtie_done", "hogtie_done"}, {"track", "track_animal"}, {"study", "study_animal"},
-                {"cover_enter", "cover_enter"}, {"camera_shutter", "camera_shutter"}, {"binoc_zoom", "binoc_zoom"},
+                {"cover_enter", "cover_enter"}, {"binoc_zoom", "binoc_zoom"},
                 {"whistle_short", "whistle_short"}, {"whistle_long", "whistle_long"}, {"jump_board", "jump_board"},
                 {"body_loot", "body_loot"}};
             auto it = kCue.find(e.cause);

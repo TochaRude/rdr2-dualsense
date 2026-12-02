@@ -472,6 +472,7 @@
      "tune": {"tension": {"base": 4, "range": 4}}},
     {"name": "WEAPON_FISHINGROD", "label": "Fishing Rod", "category": "Tools", "class": "fishing", "verified": false},
     {"name": "WEAPON_KIT_BINOCULARS", "label": "Binoculars", "category": "Tools", "class": "tool", "verified": false},
+    {"name": "WEAPON_KIT_BINOCULARS_IMPROVED", "label": "Improved Binoculars", "category": "Tools", "class": "tool", "verified": false},
     {"name": "WEAPON_KIT_CAMERA", "label": "Camera", "category": "Tools", "class": "tool", "verified": false},
     {"name": "WEAPON_KIT_CAMERA_ADVANCED", "label": "Advanced Camera", "category": "Tools", "class": "tool", "verified": false},
     {"name": "WEAPON_KIT_METAL_DETECTOR", "label": "Metal Detector", "category": "Tools", "class": "tool", "verified": false},

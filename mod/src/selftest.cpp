@@ -1765,7 +1765,7 @@ int run_selftests(const fs::path& data) {
             lib22.load(data / "haptics.json", nullptr);
             static const char* kNew22Cues[] = {
                 "step_ice", "hoof_ice", "step_cobblestone", "hoof_cobblestone",
-                "cover_enter", "dive_roll", "camera_shutter", "binoc_zoom", "whistle_short", "whistle_long",
+                "cover_enter", "dive_roll", "binoc_zoom", "whistle_short", "whistle_long",
                 "lead_rein", "horse_brake", "horse_rear_land", "horse_hurt", "horse_bump",
                 "lasso_snap", "fish_release", "lure_twitch",
                 "steamboat_hum", "wagon_crash", "jump_board", "train_accel", "train_brake",
@@ -1790,7 +1790,6 @@ int run_selftests(const fs::path& data) {
             f22.update(in22, g22, {
                 {WorldEvent::Life, 0, 1.0f, "cover_enter"},
                 {WorldEvent::Land, 0, 0.9f, "dive_roll"},
-                {WorldEvent::Life, 0, 0.85f, "camera_shutter"},
                 {WorldEvent::Life, 0, 0.6f, "binoc_zoom"},
                 {WorldEvent::Life, 0, 0.7f, "whistle_short"},
                 {WorldEvent::Horse, 0, 0.85f, "rear_land"},
@@ -1802,7 +1801,7 @@ int run_selftests(const fs::path& data) {
                 {WorldEvent::Life, 0, 0.8f, "body_loot"},
                 {WorldEvent::Damage, 0, 0.9f, "predator_maul"}
             }, nullptr, false, -1, 0, false, out22, c22);
-            CHECK(has22("cover_enter") && has22("dive_roll") && has22("camera_shutter") && has22("binoc_zoom") &&
+            CHECK(has22("cover_enter") && has22("dive_roll") && has22("binoc_zoom") &&
                       has22("whistle_short") && has22("horse_rear_land") && has22("horse_hurt") &&
                       has22("horse_bump") && has22("wagon_crash") && has22("jump_board") &&
                       has22("door_kick") && has22("body_loot") && has22("predator_maul"),
@@ -1894,6 +1893,38 @@ int run_selftests(const fs::path& data) {
                           scfg.flag("Triggers", "WheelResistance", false) == true &&
                           disk.find("WheelResistance=1") != std::string::npos,
                       "v2.2.0 Config::load auto-syncs missing default options into existing ini while keeping user values");
+            }
+            {
+                // v2.2.2: self-healing cocking resync, ready_usable_ recovery, and mid-stroke hammer animation sync
+                Rig rc22(cat.resolve_name("WEAPON_REVOLVER_CATTLEMAN"));
+                rc22.hints.valid = true;
+                rc22.hints.hip_fire = false;
+                rc22.hints.ready = true;
+                rc22.hints.clip = 6;
+                rc22.pull(255, 40, 200);
+                rc22.hints.ready = false;
+                rc22.release(30, 200);
+                CHECK(rc22.frames.back().state == "action", "v2.2.2 enters action after uncocked release");
+                // If the game fires while mod is in action (e.g. hammer was already cocked), self-heal to held + shot haptic
+                rc22.game_fires = false;
+                rc22.hints.shooting = true;
+                rc22.hints.clip = 5;
+                rc22.hold(140, 0.04);
+                CHECK(rc22.frames.back().state == "held" && rc22.count("shot_revolver") >= 1,
+                      "v2.2.2 self-heals from action to held when game fires");
+                // Recovery after ready_usable_ timeout (>2.5s not ready)
+                Rig rr22(cat.resolve_name("WEAPON_REVOLVER_CATTLEMAN"));
+                rr22.hints.valid = true;
+                rr22.hints.hip_fire = false;
+                rr22.hints.ready = true;
+                rr22.pull(255, 40, 200);
+                rr22.hints.ready = false;
+                rr22.release(30, 200);
+                rr22.hold(30, 2.7);    // triggers ready_usable_ = false timeout
+                rr22.hints.ready = true;
+                rr22.hold(30, 0.05);   // game reports ready again -> re-enables ready_usable_ and exits action
+                CHECK(rr22.frames.back().state == "ready",
+                      "v2.2.2 re-enables ready_usable_ and exits action when game reports ready again");
             }
         }
     }

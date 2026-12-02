@@ -306,8 +306,10 @@ private:
     bool was_loading_ = false;
     bool was_climbing_ = false, was_vaulting_ = false, was_door_ = false;
     bool was_in_cover_ = false, was_diving_ = false;
-    bool was_camera_shutter_ = false;
     double last_binoc_zoom_t_ = -10.0;
+    float binoc_last_fov_ = 0.0f;
+    bool was_binoc_view_ = false;
+    double binoc_enter_t_ = -10.0;
     bool whistle_down_ = false, whistle_long_sent_ = false;
     double whistle_down_t_ = 0.0;
     double last_mount_t_ = -10.0;

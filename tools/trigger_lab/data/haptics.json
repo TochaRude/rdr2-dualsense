@@ -968,12 +968,9 @@
     {"type": "noise", "lo": 60, "hi": 210, "attack_ms": 4, "decay_ms": 120, "amp": 0.55},
     {"type": "tone", "hz": 64, "to_hz": 42, "attack_ms": 6, "decay_ms": 65, "amp": 0.6, "delay_ms": 85}
   ]},
-  "camera_shutter": {"_doc": "mechanical folding camera shutter click", "gain": 0.9, "layers": [
-    {"type": "click", "hz": 340, "cycles": 2.0, "amp": 0.9},
-    {"type": "click", "hz": 220, "cycles": 1.5, "amp": 0.65, "delay_ms": 22}
-  ]},
-  "binoc_zoom": {"_doc": "binoculars brass focus wheel notch", "gain": 0.6, "layers": [
-    {"type": "click", "hz": 260, "cycles": 1.2, "amp": 0.75}
+  "binoc_zoom": {"_doc": "binoculars brass focus wheel notch", "gain": 0.85, "layers": [
+    {"type": "click", "hz": 240, "cycles": 1.5, "amp": 0.85},
+    {"type": "click", "hz": 130, "cycles": 1.2, "amp": 0.5, "delay_ms": 4}
   ]},
   "whistle_short": {"_doc": "quick horse call lip pulse", "gain": 0.7, "layers": [
     {"type": "tone", "hz": 185, "to_hz": 240, "attack_ms": 8, "decay_ms": 55, "amp": 0.6}

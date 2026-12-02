@@ -721,11 +721,12 @@ void World::reset_session_state() {
     last_health_ = -1;
     last_me_ = 0;
     mount_seen_ = was_on_mount_ = was_in_wagon_ = was_in_boat_ = was_in_train_ = false;
-    was_in_cover_ = was_diving_ = was_camera_shutter_ = whistle_down_ = whistle_long_sent_ = horse_rearing_ = false;
+    was_in_cover_ = was_diving_ = was_binoc_view_ = whistle_down_ = whistle_long_sent_ = horse_rearing_ = false;
+    binoc_last_fov_ = 0.0f;
     prev_mount_speed_ = prev_veh_speed_ = prev_train_speed_ = 0.0f;
     near_train_veh_dist_ = -1.0f;
     near_train_veh_speed_ = near_train_veh_pan_ = 0.0f;
-    last_mount_t_ = last_horse_bump_t_ = last_wagon_crash_t_ = train_veh_poll_t_ = last_binoc_zoom_t_ = -10.0;
+    last_mount_t_ = last_horse_bump_t_ = last_wagon_crash_t_ = train_veh_poll_t_ = last_binoc_zoom_t_ = binoc_enter_t_ = -10.0;
     air_time_ = horse_air_time_ = 0;
     air_peak_vz_ = horse_air_peak_vz_ = 0;
     last_item_ = 0;
@@ -1143,29 +1144,43 @@ void World::tick() {
     s.leading_horse = !s.on_mount && IS_PED_LEADING_HORSE(me);
     s.on_ladder = !s.on_mount && !s.in_vehicle && GET_IS_TASK_ACTIVE(me, 1);
     if (!s.halted) {
-        static const Hash kAtk = joaat("INPUT_ATTACK"),
-                          kZoomIn = joaat("INPUT_SNIPER_ZOOM_IN_ONLY"),
+        static const Hash kZoomIn = joaat("INPUT_SNIPER_ZOOM_IN_ONLY"),
                           kZoomOut = joaat("INPUT_SNIPER_ZOOM_OUT_ONLY"),
+                          kZoomAxis = 0x7ABC6A66u,
                           kWhistle = joaat("INPUT_WHISTLE"),
                           kWhistleHorse = joaat("INPUT_WHISTLE_HORSEBACK"),
-                          kCam = joaat("WEAPON_KIT_CAMERA"),
-                          kCamAdv = joaat("WEAPON_KIT_CAMERA_ADVANCED"),
-                          kBinoc = joaat("WEAPON_KIT_BINOCULARS");
-        if (s.weapon == kCam || s.weapon == kCamAdv) {
-            bool sh = s.aiming && (IS_CONTROL_PRESSED(0, kAtk) || IS_DISABLED_CONTROL_PRESSED(0, kAtk));
-            if (sh && !was_camera_shutter_)
-                ev.push_back({WorldEvent::Life, 0.0f, 0.85f, "camera_shutter"});
-            was_camera_shutter_ = sh;
-        } else {
-            was_camera_shutter_ = false;
-        }
-        if (s.weapon == kBinoc && s.aiming) {
-            if ((IS_CONTROL_PRESSED(0, kZoomIn) || IS_CONTROL_PRESSED(0, kZoomOut) ||
-                 IS_DISABLED_CONTROL_PRESSED(0, kZoomIn) || IS_DISABLED_CONTROL_PRESSED(0, kZoomOut)) &&
-                s.time - last_binoc_zoom_t_ > 0.12) {
-                last_binoc_zoom_t_ = s.time;
-                ev.push_back({WorldEvent::Life, 0.0f, 0.6f, "binoc_zoom"});
+                          kBinoc = joaat("WEAPON_KIT_BINOCULARS"),
+                          kBinocImp = joaat("WEAPON_KIT_BINOCULARS_IMPROVED");
+        const bool has_binoc = (s.weapon == kBinoc || s.weapon == kBinocImp);
+        if (has_binoc) {
+            const float fov = GET_FINAL_RENDERED_CAM_FOV();
+            const bool binoc_view = s.aiming || (fov > 1.0f && fov < 38.0f);
+            if (binoc_view) {
+                if (!was_binoc_view_) {
+                    binoc_last_fov_ = fov;
+                    binoc_enter_t_ = s.time;
+                } else if (s.time - binoc_enter_t_ < 0.25) {
+                    binoc_last_fov_ = fov;
+                } else {
+                    const float dfov = std::fabs(fov - binoc_last_fov_);
+                    const bool zoom_in_out = IS_CONTROL_PRESSED(0, kZoomIn) || IS_CONTROL_PRESSED(0, kZoomOut) ||
+                                             IS_DISABLED_CONTROL_PRESSED(0, kZoomIn) || IS_DISABLED_CONTROL_PRESSED(0, kZoomOut) ||
+                                             std::fabs(GET_CONTROL_NORMAL(0, kZoomAxis)) > 0.25f;
+                    if ((dfov >= 2.0f && s.time - last_binoc_zoom_t_ >= 0.09) ||
+                        (zoom_in_out && dfov >= 0.4f && s.time - last_binoc_zoom_t_ >= 0.14)) {
+                        binoc_last_fov_ = fov;
+                        last_binoc_zoom_t_ = s.time;
+                        ev.push_back({WorldEvent::Life, 0.0f, 0.95f, "binoc_zoom"});
+                    }
+                }
+                was_binoc_view_ = true;
+            } else {
+                was_binoc_view_ = false;
+                binoc_last_fov_ = 0.0f;
             }
+        } else {
+            was_binoc_view_ = false;
+            binoc_last_fov_ = 0.0f;
         }
         bool wh = IS_CONTROL_PRESSED(0, kWhistle) || IS_CONTROL_PRESSED(0, kWhistleHorse);
         if (wh && !whistle_down_) {

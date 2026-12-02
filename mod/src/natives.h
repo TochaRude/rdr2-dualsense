@@ -201,6 +201,7 @@ inline float GET_GAMEPLAY_CAM_RELATIVE_PITCH() { return invoke<float>(0x99AADEBB
 inline void SET_GAMEPLAY_CAM_RELATIVE_HEADING(float h) { invoke<void>(0x5D1EB123EAC5D071ull, h, 1.0f); }
 inline void SET_GAMEPLAY_CAM_RELATIVE_PITCH(float p) { invoke<void>(0xFB760AF4F537B8BFull, p, 1.0f); }
 inline Vector3 GET_GAMEPLAY_CAM_ROT() { return invoke<Vector3>(0x0252D2B5582957A6ull, 2); }
+inline float GET_FINAL_RENDERED_CAM_FOV() { return invoke<float>(0x04AF77971E508F6Aull); }
 
 inline bool IS_ANY_UIAPP_ACTIVE() { return invoke<int>(0xAC959AB99AAF3D9Full) != 0; }   // satchel, map, catalog, journal...
 inline bool IS_PAUSE_MENU_ACTIVE() { return invoke<int>(0x535384D6067BA42Eull) != 0; }

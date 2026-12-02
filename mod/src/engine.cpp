@@ -324,10 +324,8 @@ EngineFrame WeaponEngine::update(const InputState& in, const GameHints& g) {
     else if (kind_ == "melee") blk = update_melee(raw, pressed, now, f, g);
     else if (kind_ == "tension") blk = update_tension(in, pressed, now, f, g);
     else if (kind_ == "tool") {
-        if (id_.rfind("WEAPON_KIT_CAMERA", 0) == 0 && (l2_ >= kAimRaw || (g.valid && !g.hip_fire))) {
+        if (id_.rfind("WEAPON_KIT_CAMERA", 0) == 0) {
             blk = fx::weapon(4, 6, 3);
-            if (!g.valid && prev_raw_ < cal_.raw_at(5) && raw >= cal_.raw_at(5))
-                play(f, "camera_shutter", 0.8f);
         } else {
             blk = fx::off();
         }
@@ -438,6 +436,25 @@ fx::Block WeaponEngine::update_gun(int raw, double now, EngineFrame& f, const Ga
             last_dry_ = false;
             schedule(now, shot_haptic_, haptic_gain_);
         }
+        // If the game reports ready again after a timeout, re-enable live readiness tracking
+        if (g.ready && !ready_usable_) {
+            ready_usable_ = true;
+            not_ready_since_ = -1;
+        }
+        // Self-heal: if the game fired while we thought we were waiting to cock ("action"), the hammer was already cocked
+        if (fired && state_ == "action") {
+            state_ = "held";
+            shot_t_ = now;
+            kick_t_ = now;
+            fire_t_ = now;
+            last_dry_ = false;
+            await_fire_ = -1;
+            hammer_slipped_ = false;
+            hammer_slip_wait_reset_ = false;
+            not_ready_since_ = -1;
+            schedule(now, shot_haptic_, haptic_gain_);
+            LOGD("%s: fired while in %s - resynced to held", id_.c_str(), state_.c_str());
+        }
     }
     const bool manual = action_type_ != "none" && action_type_ != "semi" && set_.manual_action;
     const bool free_fire = g.valid && (!manual || g.hip_fire || g.dual_wield);
@@ -543,6 +560,8 @@ fx::Block WeaponEngine::update_gun(int raw, double now, EngineFrame& f, const Ga
         }
         if (g.valid && ready_usable_ && g.ready && raw <= reset_raw_) {   // the game cocked it itself
             state_ = "ready";
+            game_rt_ = 0;
+            rt_low_t_ = now;
             hammer_slipped_ = false;
             hammer_slip_wait_reset_ = false;
             return fire_block(raw, now);
