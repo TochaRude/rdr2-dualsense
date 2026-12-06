@@ -46,6 +46,7 @@ static void append_detach_log(const char* msg) noexcept {
 // Controller, audio and the XInput hook start right away (menus work too);
 // game state comes from the ScriptHook script once a save is loaded.
 static DWORD WINAPI boot_thread(LPVOID) {
+    dsr2::text_inject_start();       // our Settings texts, in the game's own string table (even if init fails)
     try {
         (void)dsr2::core();
         g_core_ready.store(true, std::memory_order_release);
@@ -107,7 +108,6 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
 #endif
         if (HANDLE t = CreateThread(nullptr, 0, boot_thread, nullptr, 0, nullptr)) CloseHandle(t);
         else LOGE("boot thread creation failed (%lu)", GetLastError());
-        dsr2::text_inject_start();       // our Settings texts, in the game's own string table (even if init fails)
     } else if (reason == DLL_PROCESS_DETACH) {
         // Under the loader lock we must never lock mutexes or join threads, so do a lock-free final HID reset
         // and close the controller handle directly to clear lightbar, LEDs, triggers, rumble, and speaker route.

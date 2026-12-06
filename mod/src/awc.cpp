@@ -501,7 +501,7 @@ bool decode_cutscene(const Index& ix, const Entry& e, std::vector<std::vector<fl
                 x.insert(x.begin(), front, 0.0f);
                 x.insert(x.end(), miss - front, 0.0f);
             }
-            chans[c].insert(chans[c].end(), x.begin() + std::min<long>(long(skip[c]), long(x.size())), x.end());
+            chans[c].insert(chans[c].end(), x.begin() + std::min<size_t>(skip[c], x.size()), x.end());
         }
     }
     for (uint32_t c = 0; c < nch; ++c)

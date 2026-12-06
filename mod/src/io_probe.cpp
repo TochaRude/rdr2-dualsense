@@ -81,16 +81,20 @@ LONG NTAPI hk_read(HANDLE h, HANDLE ev, PVOID apc, PVOID ctx, PVOID iosb, PVOID 
     if (!t_busy && off && !g_stop.load(std::memory_order_relaxed)) {
         t_busy = true;
         if (kind_of(h) == 1) {
-            if (g_head.load(std::memory_order_relaxed) - g_tail.load(std::memory_order_acquire) < kRing) {
-                FILETIME ft;
-                GetSystemTimePreciseAsFileTime(&ft);
-                uint64_t i = g_head.fetch_add(1, std::memory_order_relaxed);
-                Rec& slot = g_ring[i % kRing];
-                slot.ft = (uint64_t(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
-                slot.h = h;
-                slot.off = off->QuadPart;
-                slot.len = len;
-                slot.seq.store(i + 1, std::memory_order_release);
+            uint64_t i = g_head.load(std::memory_order_relaxed);
+            for (;;) {
+                if (i - g_tail.load(std::memory_order_acquire) >= kRing) break;
+                if (g_head.compare_exchange_weak(i, i + 1, std::memory_order_relaxed, std::memory_order_relaxed)) {
+                    FILETIME ft;
+                    GetSystemTimePreciseAsFileTime(&ft);
+                    Rec& slot = g_ring[i % kRing];
+                    slot.ft = (uint64_t(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+                    slot.h = h;
+                    slot.off = off->QuadPart;
+                    slot.len = len;
+                    slot.seq.store(i + 1, std::memory_order_release);
+                    break;
+                }
             }
         }
         t_busy = false;

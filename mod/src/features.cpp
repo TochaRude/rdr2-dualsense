@@ -89,9 +89,7 @@ void Features::configure() {
     life_gain_ = c.num("Haptics", "CampLife", 0.6f);
     confirm_gain_ = c.num("Mic", "Confirm", 1.0f);
     riding_pulse_ = c.integer("Triggers", "RidingPulse", 0);
-    bool was_lb = lightbar_on_;
     lightbar_on_ = c.flag("Lightbar", "Enabled", true);
-    if (was_lb && !lightbar_on_) lightbar_off_sent_ = false;
     brightness_ = clampv(c.num("Lightbar", "Brightness", 1.0f), 0.0f, 1.0f);
     ammo_leds_ = c.flag("Lightbar", "AmmoLeds", true);
     std::string lm = c.str("Lightbar", "PlayerLeds", "");
@@ -297,10 +295,8 @@ void Features::lightbar(const InputState& in, const GameSnapshot& g, const Engin
         lb_[0] = lb_[1] = lb_[2] = 0;
         out.has_lightbar = true;
         out.r = out.g = out.b = 0;
-        lightbar_off_sent_ = true;
         return;
     }
-    lightbar_off_sent_ = false;
     float r = 0, gr = 0, b = 0;
     float t = float(now);
     if (now < damage_flash_until_) {
@@ -373,7 +369,9 @@ void Features::lightbar(const InputState& in, const GameSnapshot& g, const Engin
 void Features::update(const InputState& in, const GameSnapshot& g, std::vector<WorldEvent> events, const EngineFrame* weapon,
                       bool weapon_active, int clip, int clip_size, bool mic_listening, OutputState& out, std::vector<Cue>& cues) {
     double now = in.t;
-    if (mute_led_mode_ == MuteLedMode::Off || (mute_led_mode_ == MuteLedMode::Auto && !lightbar_on_))
+    if (mute_led_mode_ == MuteLedMode::On)
+        out.mute_led = 1;
+    else if (mute_led_mode_ == MuteLedMode::Off || (mute_led_mode_ == MuteLedMode::Auto && !lightbar_on_))
         out.mute_led = 0;
     else
         out.mute_led = mic_listening ? 0 : 1;

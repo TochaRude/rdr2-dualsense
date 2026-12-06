@@ -6,6 +6,8 @@
 #include "gamemem.h"
 #include "log.h"
 
+#include <cctype>
+#include <charconv>
 #include <complex>
 #include <tuple>
 
@@ -84,14 +86,29 @@ void Dialogue::configure() {
     // Dialogue (on / off), its strength (Speech), where (everywhere / cutscenes)
     on = on && c.flag("Haptics", "Dialogue", false);
     speech_gain_ = on ? clampv(c.num("Haptics", "Speech", 0.6f), 0.0f, 2.0f) : 0.0f;
-    cutscenes_only_ = c.str("Haptics", "DialogueIn", "everywhere") == "cutscenes";
+    std::string di = c.str("Haptics", "DialogueIn", "everywhere");
+    for (char& ch : di) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    cutscenes_only_ = di == "cutscenes";
     probes_on_ = c.flag("General", "Probes", false) && log::debug_enabled();
     // the sound reaches you later than the PC plays it (TV, Bluetooth headphones...): "auto" = by the output
     // device (Bluetooth ~200 ms, anything else ~60 ms; Windows does not report the real figure), or a number in ms
     std::string d = c.str("Haptics", "SoundDelayMs", "auto");
+    for (char& ch : d) ch = (ch == ',') ? '.' : char(std::tolower(static_cast<unsigned char>(ch)));
     auto_delay_ = d.empty() || d == "auto";
-    if (!auto_delay_) tv_s_ = clampv(float(atof(d.c_str())), 0.0f, 500.0f) / 1000.0f;
-    else tv_s_ = out_bluetooth_ ? kBluetoothDelay : kWiredDelay;
+    if (!auto_delay_) {
+        float ms = kWiredDelay * 1000.0f;
+        const char* b = d.data();
+        const char* e = b + d.size();
+        while (b < e && (*b == ' ' || *b == '\t' || *b == '+')) ++b;
+        auto res = std::from_chars(b, e, ms);
+        if (res.ec != std::errc() || !std::isfinite(ms)) ms = (out_bluetooth_ ? kBluetoothDelay : kWiredDelay) * 1000.0f;
+        tv_s_ = clampv(ms, 0.0f, 500.0f) / 1000.0f;
+    } else {
+        tv_s_ = out_bluetooth_ ? kBluetoothDelay : kWiredDelay;
+    }
+    {
+        std::lock_guard<std::mutex> l(mu_);
+    }
     cv_.notify_all();
 }
 
@@ -105,6 +122,9 @@ void Dialogue::start(const fs::path& game_dir, AudioEngine* audio) {
 
 void Dialogue::stop() {
     running_ = false;
+    {
+        std::lock_guard<std::mutex> l(mu_);
+    }
     cv_.notify_all();
     if (th_.joinable()) th_.join();
 }
@@ -120,7 +140,7 @@ void Dialogue::worker() {
     // nothing at all (no index, no scans) until it is switched on
     while (running_ && speech_gain_ <= 0) {
         std::unique_lock<std::mutex> l(mu_);
-        cv_.wait_for(l, std::chrono::milliseconds(500));
+        cv_.wait_for(l, std::chrono::milliseconds(500), [this] { return !running_ || speech_gain_ > 0; });
     }
     if (!running_) return;
     if (!gamemem::init()) {

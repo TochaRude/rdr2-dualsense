@@ -148,8 +148,8 @@ def follow_toggles(row):
         if parent:
             links.append('<Item><MemberPath><Path>%s</Path><PathType>PATH_LOCAL</PathType></MemberPath>'
                          '<BindingSetup><Path>ScriptDatastoreRoot.%s.%s.value</Path><PathType>PATH_ABSOLUTE</PathType>'
-                         '</BindingSetup><Converter type="rage__fwuiBoolValueConversion"><TargetValue '
-                         'type="rage__fwuiValueInt"><value value="1"/></TargetValue><Operator>EQUAL</Operator>'
+                         '</BindingSetup><Converter type="rage__fwuiBoolValueConversion"><Invert value="true"/><TargetValue '
+                         'type="rage__fwuiValueInt"><value value="0"/></TargetValue><Operator>EQUAL</Operator>'
                          '</Converter></Item>' % (member, STORE, parent))
     if not links:
         return ""

@@ -75,12 +75,18 @@ void Core::load_data() {
     trigger_strength_ = clampv(c.num("Triggers", "Strength", 1.0f), 0.0f, 2.0f);
     haptics_on_ = c.flag("Haptics", "Enabled", true);
     record_cues_ = log::debug_enabled() && c.flag("General", "Record", false);
-    const bool spk_on = c.flag("Speaker", "Mechanics", false) && haptics_on_;
-    speaker_mechanics_ = c.flag("Speaker", "Mechanics", false);
+    std::string spk_raw = c.str("Speaker", "Mechanics", "0");
+    for (auto& ch : spk_raw) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    int spk_mode = 0;
+    if (spk_raw == "2" || spk_raw == "all") spk_mode = 2;
+    else if (spk_raw == "1" || spk_raw == "true" || spk_raw == "yes" || spk_raw == "on" ||
+             spk_raw == "ambient" || spk_raw == "subtle") spk_mode = 1;
+    speaker_mode_ = spk_mode;
+    const bool spk_on = spk_mode > 0 && haptics_on_;
     speaker_ambient_ = c.flag("Speaker", "Ambient", true);
     speaker_ui_ = c.flag("Speaker", "UI", true);
     const float spk_vol = spk_on ? c.num("Speaker", "Volume", 0.35f) : 0.0f;
-    LOGI("speaker: %s (volume %.2f)", spk_on ? "on" : "off", spk_vol);
+    LOGI("speaker: %s (mode %d, volume %.2f)", spk_on ? "on" : "off", spk_mode, spk_vol);
     settings_ = Settings{};
     settings_.manual_action = c.flag("Triggers", "ManualCocking", true);
     settings_.hammer_slip = c.flag("Triggers", "HammerSlip", true) && c.flag("Triggers", "ConditionGrit", true);
@@ -215,7 +221,7 @@ void Core::load_game_files() {
 
 // "heard you": two firm thumps and a short lightbar flash
 void Core::confirm() {
-    if (!haptics_on_) return;
+    if (!haptics_on_.load()) return;
     Cue ack;
     ack.name = "whistle_ack";
     ack.gain = config().num("Mic", "Confirm", 1.0f);
@@ -511,7 +517,8 @@ bool Core::on_input(const InputState& s, OutputState& out) {
         out.b = uint8_t(std::lround(255.0f * br));
     }
     // Route controller speaker output by category when "Sounds from the Controller" is active.
-    const bool spk_on = speaker_mechanics_.load() && haptics_on_;
+    const int spk_mode = haptics_on_ ? speaker_mode_.load() : 0;
+    const bool spk_on = spk_mode > 0;
     out.speaker_enabled = spk_on;
     for (auto& c : cues) {
         if (!spk_on) {
@@ -520,7 +527,14 @@ bool Core::on_input(const InputState& s, OutputState& out) {
         }
         switch (HapticLibrary::speaker_category(c.name)) {
         case SpeakerCategory::Mech:
-            if (c.name != "gun_draw" && c.name != "gun_holster" && c.name != "bow_creak") c.speaker = true;
+            c.speaker = true;
+            break;
+        case SpeakerCategory::Actions:
+            if (spk_mode < 2) {
+                c.speaker = false;
+            } else if (c.name != "gun_draw" && c.name != "gun_holster" && c.name != "bow_creak") {
+                c.speaker = true;
+            }
             break;
         case SpeakerCategory::Ambient: c.speaker = speaker_ambient_.load(); break;
         case SpeakerCategory::UI: c.speaker = speaker_ui_.load(); break;
@@ -648,7 +662,7 @@ bool Core::on_input(const InputState& s, OutputState& out) {
         ps_since_ = -1;
         ps_fired_ = false;
     }
-    if (pressed & MUTE) {
+    if ((pressed & MUTE) && input().mute_toggles_mic()) {
         audio_.set_mic_listening(!audio_.mic_listening());
         voice_.set_listening(audio_.mic_listening());
         LOGI("whistle + voice listening %s", audio_.mic_listening() ? "on" : "off");
@@ -703,7 +717,13 @@ void Core::script_tick() {
     if (conn) pad_seen_ = true;
     pad_was_connected_ = conn;
     int key = reload_key_.load();
-    bool down = (GetAsyncKeyState(key) & 0x8000) != 0;
+    bool fg = true;
+    if (in_game_) {
+        HWND f = GetForegroundWindow();
+        DWORD pid = 0;
+        if (!f || (GetWindowThreadProcessId(f, &pid), pid != GetCurrentProcessId())) fg = false;
+    }
+    bool down = fg && (GetAsyncKeyState(key) & 0x8000) != 0;
     if (down && !reload_key_down_) request_reload();
     reload_key_down_ = down;
 }

@@ -119,7 +119,7 @@ WeaponEngine::WeaponEngine(const json& prof, const Calibration& cal, const Setti
     const json trig = rec.value("trigger", json::object());
     kick_.freq = int(jnum(trig, "freq", 40));
     kick_.base = jints(trig, "steps");
-    kick_.step_s = jnum(trig, "step_ms", 16) / 1000;
+    kick_.step_s = std::max(1.0f, jnum(trig, "step_ms", 16)) / 1000;
     float ks = s.kick_scale * jnum(p_, "kick_scale", 1.0f);
     if (ks > 0.001f)
         for (int a : kick_.base) kick_.steps.push_back(clampv(int(std::lround(a * ks)), 1, 8));
@@ -319,7 +319,7 @@ EngineFrame WeaponEngine::update(const InputState& in, const GameHints& g) {
     }
 
     fx::Block blk;
-    if (kind_ == "bow") blk = update_bow(raw, now, f);
+    if (kind_ == "bow") blk = update_bow(raw, now, f, g);
     else if (kind_ == "auto") blk = update_auto(raw, now, f);
     else if (kind_ == "melee") blk = update_melee(raw, pressed, now, f, g);
     else if (kind_ == "tension") blk = update_tension(in, pressed, now, f, g);
@@ -453,7 +453,7 @@ fx::Block WeaponEngine::update_gun(int raw, double now, EngineFrame& f, const Ga
             hammer_slip_wait_reset_ = false;
             not_ready_since_ = -1;
             schedule(now, shot_haptic_, haptic_gain_);
-            LOGD("%s: fired while in %s - resynced to held", id_.c_str(), state_.c_str());
+            LOGD("%s: fired while in action - resynced to held", id_.c_str());
         }
     }
     const bool manual = action_type_ != "none" && action_type_ != "semi" && set_.manual_action;
@@ -709,7 +709,7 @@ void WeaponEngine::start_reload(double now) {
 }
 
 fx::Block WeaponEngine::update_reload(double now, EngineFrame& f) {
-    float tick = jnum(reload_, "tick_ms", 400) / 1000 * slow(), start = jnum(reload_, "start_ms", 300) / 1000 * slow();
+    float tick = std::max(1.0f, jnum(reload_, "tick_ms", 400)) / 1000 * slow(), start = std::max(0.0f, jnum(reload_, "start_ms", 300)) / 1000 * slow();
     double el = now - reload_t_;
     int due = el < start ? 0 : std::min(reload_rounds_, int((el - start) / tick) + 1);
     while (reload_ticks_done_ < due) {
@@ -730,7 +730,7 @@ fx::Block WeaponEngine::update_reload(double now, EngineFrame& f) {
 
 // ---------------- mounted machine guns ----------------
 fx::Block WeaponEngine::update_auto(int raw, double now, EngineFrame& f) {
-    double interval = 60.0 / jnum(p_, "rpm", 400) / speed();
+    double interval = 60.0 / std::max(1.0f, jnum(p_, "rpm", 400)) / speed();
     if (state_ == "ready") {
         if (raw >= break_raw_) {
             state_ = "firing";
@@ -759,10 +759,12 @@ fx::Block WeaponEngine::update_auto(int raw, double now, EngineFrame& f) {
 }
 
 // ---------------- bow ----------------
-fx::Block WeaponEngine::update_bow(int raw, double now, EngineFrame& f) {
+fx::Block WeaponEngine::update_bow(int raw, double now, EngineFrame& f, const GameHints& g) {
+    constexpr int kBowAimReleaseRaw = 12;   // RDR2 keeps aiming down to ~L2 12-20
+    const bool aiming = !g.valid || l2_ >= kAimRaw || !g.hip_fire;
     int start_raw = cal_.raw_at(int(jnum(bow_, "start_zone", 2)));
     int pos = clampv(int(jnum(bow_, "position", 1)), 0, 8);
-    double draw_s = jnum(bow_, "draw_ms", 900) / 1000 / speed();
+    double draw_s = std::max(1.0f, jnum(bow_, "draw_ms", 900)) / 1000 / speed();
     float hi = clampv(jnum(bow_, "strength_to", 8), 1.0f, 8.0f);
     float lo = clampv(std::max(4.0f, jnum(bow_, "strength_from", 4)), 1.0f, hi);
     auto ramp = [&](float front, float back) {
@@ -775,25 +777,53 @@ fx::Block WeaponEngine::update_bow(int raw, double now, EngineFrame& f) {
         return z;
     };
     if (state_ == "ready") {
+        if (!aiming) {
+            game_rt_ = -1;
+            return fx::off();
+        }
         if (raw >= start_raw) {
             state_ = "draw";
             draw_t_ = now;
             bow_creak_stage_ = 0;
             bow_strain_t_ = now;
+            bow_l2_held_ = (l2_ >= kAimRaw);
             game_rt_ = 255;
             Cue c = cue(jstr(bow_, "creak", "bow_creak"), 0.85f);
             c.speaker = true;
             f.cues.push_back(c);
         } else {
+            game_rt_ = 0;
             float rest_front = clampv(std::max(3.0f, jnum(bow_, "rest_strength", 3)), 1.0f, 6.0f);
             return fx::multi_feedback(ramp(rest_front, hi));
         }
     }
     if (state_ == "draw") {
+        if (l2_ >= kAimRaw) bow_l2_held_ = true;
+        if (bow_l2_held_ && l2_ < kBowAimReleaseRaw && (!g.valid || g.hip_fire)) {
+            game_rt_ = -1;  // passthrough: never force R2=0 while L2 is releasing
+            last_dry_ = false;
+            bow_l2_held_ = false;
+            shot_t_ = -10;
+            kick_t_ = -10;
+            state_ = raw < start_raw ? "ready" : "held";
+            play(f, "bow_letdown");
+            return fx::off();
+        }
         float p = float(std::min(1.0, (now - draw_t_) / draw_s));
         if (raw < start_raw - 8) {
+            if (bow_l2_held_ && l2_ < kBowAimReleaseRaw) {
+                game_rt_ = -1;
+                last_dry_ = false;
+                bow_l2_held_ = false;
+                shot_t_ = -10;
+                kick_t_ = -10;
+                state_ = "ready";
+                play(f, "bow_letdown");
+                return fx::off();
+            }
             game_rt_ = 0;
             last_dry_ = false;
+            bow_l2_held_ = false;
             if (p >= jnum(bow_, "min_draw", 0.35f)) {
                 state_ = "held";
                 shot_t_ = now;
@@ -847,7 +877,10 @@ fx::Block WeaponEngine::update_bow(int raw, double now, EngineFrame& f) {
     if (state_ == "held") {
         fx::Block k;
         if (now - kick_t_ < kick_.duration(slow()) && kick_.block(float(now - kick_t_), slow(), k)) return k;
-        if (now - shot_t_ >= rate_s_ && raw < start_raw) state_ = "ready";
+        if (now - shot_t_ >= rate_s_ && raw < start_raw) {
+            state_ = "ready";
+            game_rt_ = aiming ? 0 : -1;
+        }
         return fx::off();
     }
     return fx::off();
@@ -1249,7 +1282,12 @@ void WeaponEngine::analyse(double now) {
                     tmp += L".tmp";
                     bool wrote = false;
                     { std::ofstream out(tmp, std::ios::binary | std::ios::trunc); out << l.dump(2); wrote = out.good(); }
-                    if (wrote) MoveFileExW(tmp.c_str(), learned_path.c_str(), MOVEFILE_REPLACE_EXISTING);
+                    if (wrote) {
+                        if (!MoveFileExW(tmp.c_str(), learned_path.c_str(), MOVEFILE_REPLACE_EXISTING))
+                            DeleteFileW(tmp.c_str());
+                    } else {
+                        DeleteFileW(tmp.c_str());
+                    }
                 }
             }
         }

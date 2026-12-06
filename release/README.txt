@@ -1,10 +1,10 @@
-DualSense for RDR2  v2.2.2  -  Community Edition (by OldKrab, continued by TochaRude)
+DualSense for RDR2  v2.2.3  -  Community Edition (by OldKrab, continued by TochaRude)
 =================================================================================
 
 Full PlayStation DualSense support for Red Dead Redemption 2 on PC (Steam, Rockstar Games Launcher,
 and Epic Games) — over USB or Bluetooth: adaptive triggers for all 94 weapons, 258 HD voice-coil
 haptic recipes, reactive lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim,
-native PlayStation icons, and a 63-option in-game menu in 9 languages.
+native PlayStation icons, and a 64-option in-game menu in 9 languages.
 
 
 REQUIREMENTS
@@ -144,6 +144,26 @@ Source code (MIT): https://github.com/TochaRude/rdr2-dualsense
 
 CHANGES
 -------
+2.2.3  - Fixed bow aiming and draw cancellation: the bow now requires aiming (L2) to draw and fire,
+         and releasing L2 (even slowly) while drawing cleanly lets down the bowstring without
+         firing an arrow or playing the bow_release speaker sound, recoil kick, or arrow nock.
+       - Added keyboard key bindings to all Touchpad options (Key: A-Z, 0-9, F1-F12 in the in-game
+         DualSense Settings menu; extra keys, raw VK codes, and optional :HOLD / :<seconds> in
+         DualSenseRDR2.ini) so keyboard-only mods can be triggered directly from the touchpad.
+       - Stability & bugfix pass: moved text-injection startup out of DllMain to avoid loader-lock
+         deadlocks, fixed Lightbar.MuteLed=on, cleanly stops/restarts the GameAudio loopback thread
+         when disabled or switching devices, hardened thread safety for audio banks/config reloads/
+         key injection, fixed locale-dependent SoundDelayMs parsing, and restricted F9/F10 hotkeys
+         to the active game window.
+       - Replaced the controller speaker on/off toggle ([Speaker] Mechanics) with a 3-way mode:
+         0 = Off (default), 1 = Ambient & UI only (subtle weather/skinning and menu clicks without
+         louder/longer action sounds), and 2 = All (also enables holster draw/holster, bow,
+         lasso/rope, blade impact, and reload sounds). Haptics are unaffected.
+       - Made the DualSense Mute button (below the PS button) programmable via [Touchpad] MuteButton
+         and the in-game DualSense Settings menu (default MUTE = toggle mod microphone listening;
+         supports OFF, all gamepad actions, and keyboard key bindings).
+       - Included a default DualSenseRDR2.ini directly in the release archive for editing before
+         first launch, and expanded the [Speaker] section comments.
 2.2.2  - Fixed manual-cocking desync where guns with an already-cocked hammer could stay stuck in
          cocking mode (auto-resyncs on shot / ready-state recovery and resets trigger timing cleanly).
        - Fixed Binoculars zoom haptic clicks using live rendered camera FOV tracking and added

@@ -25,7 +25,7 @@ struct Cue {
 
 using Stereo = std::vector<float>;   // interleaved L,R at 48 kHz
 
-enum class SpeakerCategory : uint8_t { None = 0, Mech, Ambient, UI };
+enum class SpeakerCategory : uint8_t { None = 0, Mech, Actions, Ambient, UI };
 
 class HapticLibrary {
 public:

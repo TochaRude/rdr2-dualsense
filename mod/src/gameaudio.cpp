@@ -102,14 +102,15 @@ size_t GameAudio::bank_count(bool weapons_only) const {
     return n;
 }
 
-const std::vector<GameSound>& GameAudio::sounds(const std::string& bank) {
+std::shared_ptr<const std::vector<GameSound>> GameAudio::sounds(const std::string& bank) {
     std::lock_guard<std::recursive_mutex> l(mu_);
     auto it = cache_.find(bank);
     if (it != cache_.end()) return it->second;
     std::vector<GameSound> loaded = load(bank);
-    static const std::vector<GameSound> kNone;
-    if (loaded.empty()) return kNone;               // not ready yet: try again after the reload
-    return cache_[bank] = std::move(loaded);
+    if (loaded.empty()) return nullptr;               // not ready yet: try again after the reload
+    auto ptr = std::make_shared<const std::vector<GameSound>>(std::move(loaded));
+    cache_[bank] = ptr;
+    return ptr;
 }
 
 std::string GameAudio::role(const GameSound& s) const {
@@ -125,11 +126,14 @@ std::string GameAudio::role(const GameSound& s) const {
     return s.auto_role;
 }
 
-std::vector<const GameSound*> GameAudio::variants(const std::string& bank, const std::string& role_name) {
-    std::vector<const GameSound*> out;
+std::vector<std::shared_ptr<const GameSound>> GameAudio::variants(const std::string& bank, const std::string& role_name) {
+    std::lock_guard<std::recursive_mutex> l(mu_);
+    std::vector<std::shared_ptr<const GameSound>> out;
     if (!has_bank(bank)) return out;
-    for (auto& s : sounds(bank))
-        if (role(s) == role_name) out.push_back(&s);
+    auto list = sounds(bank);
+    if (!list) return out;
+    for (const auto& s : *list)
+        if (role(s) == role_name) out.emplace_back(list, &s);
     return out;
 }
 

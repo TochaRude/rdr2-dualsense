@@ -46,7 +46,7 @@ private:
     float static_rgb_[3] = {0, 0, 0};
     enum class MuteLedMode { Auto, On, Off };
     MuteLedMode mute_led_mode_ = MuteLedMode::Auto;
-    bool lightbar_on_ = true, lightbar_off_sent_ = false, ammo_leds_ = true, time_of_day_ = true;
+    bool lightbar_on_ = true, ammo_leds_ = true, time_of_day_ = true;
     // horse
     double next_horse_heart_ = 0, next_breath_ = 0, next_horse_spook_ = 0;
     float prev_agitation_ = 0;

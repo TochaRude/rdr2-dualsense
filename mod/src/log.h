@@ -8,6 +8,11 @@ namespace dsr2::log {
 
 void open(const std::wstring& path);
 void close();
+#if defined(__MINGW32__) && !defined(__clang__)
+__attribute__((format(gnu_printf, 2, 3)))
+#elif defined(__GNUC__) || defined(__clang__)
+__attribute__((format(printf, 2, 3)))
+#endif
 void write(const char* level, const char* fmt, ...);
 void set_debug(bool on);
 bool debug_enabled();

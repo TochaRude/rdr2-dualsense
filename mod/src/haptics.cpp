@@ -16,6 +16,7 @@ static float jf(const json& j, const char* k, float d) {
 }
 
 static void place(Stereo& dst, const Stereo& src, float delay_ms, float gain = 1.0f) {
+    delay_ms = std::max(0.0f, delay_ms);
     size_t off = size_t(dsp::kSR * delay_ms / 1000) * 2;
     if (dst.size() < off + src.size()) dst.resize(off + src.size(), 0.0f);
     for (size_t i = 0; i < src.size(); ++i) dst[off + i] += src[i] * gain;
@@ -137,14 +138,14 @@ const std::vector<Stereo>& HapticLibrary::render_recipe(const std::string& name,
         if (type == "game" && audible) {
             continue;
         } else if (type == "game") {
-            std::vector<const GameSound*> sounds;
+            std::vector<std::shared_ptr<const GameSound>> sounds;
             if (game_) sounds = game_->variants(L.value("bank", ""), L.value("role", "shot"));
             if (sounds.size() > size_t(kMaxVariants)) sounds.resize(kMaxVariants);
             if (!sounds.empty()) {
                 src = "game " + L.value("bank", "") + " x" + std::to_string(sounds.size());
                 std::vector<Stereo> vs;
                 const auto& p = dsp::preset(L.value("convert", "mech"));
-                for (auto* s : sounds) {
+                for (const auto& s : sounds) {
                     Stereo b;
                     place(b, dsp::to_haptic(s->mono(), s->rate, p, jf(L, "pan", 0), jf(L, "amp", 1)), jf(L, "delay_ms", 0));
                     vs.push_back(std::move(b));
@@ -268,7 +269,7 @@ std::string HapticLibrary::ensure_weapon(const json& prof) {
     }
     std::vector<Stereo> bufs;
     std::vector<std::vector<int>> kicks;
-    for (auto* s : sounds) {
+    for (const auto& s : sounds) {
         std::vector<float> mono = s->mono();
         Stereo b = dsp::to_haptic(mono, s->rate, p, pan, 1.0f - 0.3f * mix);
         if (thump) place(b, *thump, 0, mix);
@@ -295,15 +296,30 @@ static const SpeakerSpec& speaker_spec(const std::string& cue) {
     using C = SpeakerCategory;
     static const SpeakerSpec kNone{};
     static const std::map<std::string, SpeakerSpec> m = {
-        // --- Mech: real RDR2 recordings only ---
-        {"gun_draw", {C::Mech, "", "draw", 0.90f}},
-        {"gun_holster", {C::Mech, "", "holster", 0.90f}},
-        {"bow_release", {C::Mech, "WEAPONS", "bow_release", 0.90f}},
-        {"lasso_spin", {C::Mech, "WEAPONS", "lasso_spin", 0.85f}},
-        {"lasso_throw", {C::Mech, "WEAPONS", "lasso_throw", 0.90f}},
-        {"rope_jerk", {C::Mech, "", "rope_jerk", 0.90f}},
-        {"rope_catch", {C::Mech, "", "rope_jerk", 0.90f}},
-        {"bow_creak", {C::Mech, "", "rope_creak", 0.65f}},
+        // --- Actions: louder/longer weapon & gear recordings (off by default) ---
+        {"gun_draw", {C::Actions, "", "draw", 0.90f}},
+        {"gun_holster", {C::Actions, "", "holster", 0.90f}},
+        {"bow_release", {C::Actions, "WEAPONS", "bow_release", 0.90f}},
+        {"lasso_spin", {C::Actions, "WEAPONS", "lasso_spin", 0.85f}},
+        {"lasso_throw", {C::Actions, "WEAPONS", "lasso_throw", 0.90f}},
+        {"rope_jerk", {C::Actions, "", "rope_jerk", 0.90f}},
+        {"rope_catch", {C::Actions, "", "rope_jerk", 0.90f}},
+        {"bow_creak", {C::Actions, "", "rope_creak", 0.65f}},
+        {"impact_blade", {C::Actions, "", "knife_graze", 0.80f}},
+        {"impact_blade_deep", {C::Actions, "", "knife_graze", 0.85f}},
+        {"reload_round", {C::Actions, "", "reload", 0.95f}},
+        {"reload_shell", {C::Actions, "", "reload", 0.95f}},
+        {"stripper_clip", {C::Actions, "", "reload", 0.95f}},
+        {"mag_in", {C::Actions, "", "reload", 0.95f}},
+        {"mag_out", {C::Actions, "", "reload", 0.95f}},
+        {"slide_release", {C::Actions, "", "reload", 0.95f}},
+        {"topbreak_open", {C::Actions, "", "reload", 0.95f}},
+        {"topbreak_close", {C::Actions, "", "reload", 0.95f}},
+        {"breech_open", {C::Actions, "", "reload", 0.95f}},
+        {"breech_close", {C::Actions, "", "reload", 0.95f}},
+        {"cylinder_gate", {C::Actions, "", "reload", 0.95f}},
+
+        // --- Mech: crisp, short mechanical clicks ---
         {"hammer_cock", {C::Mech, "", "cock", 0.95f}},
         {"hammer_cock_auto", {C::Mech, "", "cock", 0.95f}},
         {"lever_open", {C::Mech, "", "lever_open", 0.95f}},
@@ -321,20 +337,7 @@ static const SpeakerSpec& speaker_spec(const std::string& cue) {
         {"slide_small_forward", {C::Mech, "", "pump_forward", 0.95f}},
         {"pump_cycle", {C::Mech, "", "pump_forward", 0.95f}},
         {"slide_small_cycle", {C::Mech, "", "pump_forward", 0.95f}},
-        {"reload_round", {C::Mech, "", "reload", 0.95f}},
-        {"reload_shell", {C::Mech, "", "reload", 0.95f}},
-        {"stripper_clip", {C::Mech, "", "reload", 0.95f}},
-        {"mag_in", {C::Mech, "", "reload", 0.95f}},
-        {"mag_out", {C::Mech, "", "reload", 0.95f}},
-        {"slide_release", {C::Mech, "", "reload", 0.95f}},
-        {"topbreak_open", {C::Mech, "", "reload", 0.95f}},
-        {"topbreak_close", {C::Mech, "", "reload", 0.95f}},
-        {"breech_open", {C::Mech, "", "reload", 0.95f}},
-        {"breech_close", {C::Mech, "", "reload", 0.95f}},
-        {"cylinder_gate", {C::Mech, "", "reload", 0.95f}},
         {"dry_fire", {C::Mech, "", "dry_fire", 1.00f}},
-        {"impact_blade", {C::Mech, "", "knife_graze", 0.80f}},
-        {"impact_blade_deep", {C::Mech, "", "knife_graze", 0.85f}},
 
         // --- Ambient: subtle non-spammy RDR2 weather & skinning recordings ---
         {"rain_drop", {C::Ambient, "WATER", "rain_drop", 0.40f}},
@@ -366,7 +369,7 @@ bool HapticLibrary::speaker_sound(const Cue& cue, Stereo& out) {
             if (bank.empty()) continue;
             auto vs = game_->variants(bank, spec.role);
             if (!vs.empty()) {
-                const GameSound* s = vs[size_t(rng_.below(int(vs.size())))];
+                const auto& s = vs[size_t(rng_.below(int(vs.size())))];
                 std::string ck = bank + "/" + s->key;
                 auto cit = speaker_cache_.find(ck);
                 if (cit != speaker_cache_.end()) {
@@ -374,9 +377,13 @@ bool HapticLibrary::speaker_sound(const Cue& cue, Stereo& out) {
                 } else {
                     LOGD("speaker: %s = recording %s/%s (%zu to pick from)", cue.name.c_str(), bank.c_str(), s->key.c_str(), vs.size());
                     std::vector<float> L = dsp::resample(s->left.data(), s->left.size(), s->rate);
+                    if (L.empty()) continue;
                     std::vector<float> R = s->right.empty() ? L : dsp::resample(s->right.data(), s->right.size(), s->rate);
                     out.resize(L.size() * 2);
-                    for (size_t i = 0; i < L.size(); ++i) { out[2 * i] = L[i]; out[2 * i + 1] = R[std::min(i, R.size() - 1)]; }
+                    for (size_t i = 0; i < L.size(); ++i) {
+                        out[2 * i] = L[i];
+                        out[2 * i + 1] = R.empty() ? L[i] : R[std::min(i, R.size() - 1)];
+                    }
                     speaker_cache_[ck] = out;
                 }
                 for (float& x : out) x = clampv(x * scale, -1.0f, 1.0f);

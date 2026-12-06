@@ -195,14 +195,24 @@ void Surfaces::load(const fs::path& json) {
 }
 
 void Surfaces::save() const {
+    if (path_.empty()) return;
     nlohmann::json j = nlohmann::json::object();
     for (auto& [h, l] : taught_) {
         char k[16];
         snprintf(k, sizeof k, "0x%08X", h);
         j[k] = l;
     }
-    std::ofstream out(path_);
-    out << j.dump(2);
+    fs::path tmp = path_;
+    tmp += L".tmp";
+    bool wrote = false;
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out << j.dump(2);
+        out.flush();
+        wrote = out.good();
+    }
+    if (!wrote || !MoveFileExW(tmp.c_str(), path_.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        DeleteFileW(tmp.c_str());
 }
 
 void Surfaces::start_worker() {

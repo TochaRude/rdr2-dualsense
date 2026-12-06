@@ -142,11 +142,17 @@ DialogueIn=everywhere
 SoundDelayMs=auto
 
 [Speaker]
-; Sounds from the controller speaker: gun/bow/lasso mechanics, reloads, and crisp mechanical clicks (off by default)
+; Controller speaker output (requires USB; haptics are never affected by these settings):
+;   0 = Off (default, hardware speaker muted)
+;   1 = Ambient & UI only (subtle rain/hail/skinning and weapon wheel/menu clicks; no loud action sounds)
+;   2 = All (also enables louder/longer action & gear sounds: holster draw/holster, bow, lasso/rope, blades, reloads)
 Mechanics=0
-; Sub-categories when Mechanics=1 (set 0 to mute a category on the speaker)
+; Only used when Mechanics=1 or 2 (set to 0 to disable):
+; Rain drops, hail, and skinning sounds on the speaker
 Ambient=1
+; Weapon wheel and menu clicks on the speaker
 UI=1
+; 0.0 - 1.0: speaker volume
 Volume=0.35
 
 [Lightbar]
@@ -218,13 +224,18 @@ SpurTaps=2
 [Touchpad]
 ; Gesture action: BACK, CINEMATIC (hold Back), MAP (hold Start), LS (Calm/Pat Horse & Crouch / L3),
 ; EAGLE_EYE (L3+R3), UP (Whistle), LONG_WHISTLE (hold Up), DOWN, SATCHEL (hold Right), JOURNAL (hold Left),
-; LEFT, RIGHT, START, LB, RB, RS, A, B, X, Y, OFF or empty = nothing
+; LEFT, RIGHT, START, LB, RB, RS, A, B, X, Y, OFF or empty = nothing.
+; Keyboard keys: KEY_A..KEY_Z, KEY_0..KEY_9, KEY_F1..KEY_F12, KEY_NUM0..KEY_NUM9, KEY_SPACE, KEY_ENTER,
+; KEY_TAB, KEY_ESC, KEY_LSHIFT, KEY_LCTRL, KEY_LALT, KEY_INSERT, KEY_DELETE, KEY_HOME, KEY_END, KEY_PGUP,
+; KEY_PGDN, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, or raw VK (KEY_0x4B); optional :HOLD or :<seconds>.
 Click=BACK
 SwipeUp=
 SwipeDown=
 SwipeLeft=
 SwipeRight=
 TwoFingerTap=
+; Mute button (below PS button): MUTE (default: toggle mod mic listening), OFF, or any action/key listed above
+MuteButton=MUTE
 )INI";
 }
 
@@ -305,10 +316,13 @@ bool same_value(const std::string& a, const std::string& b) {
 }  // namespace
 
 void Config::migrate() {
-    if (migrating_) return;                               // set() reloads the file
+    if (migrating_.exchange(true, std::memory_order_acq_rel)) return;   // set() reloads the file
+    struct Guard {
+        std::atomic<bool>& flag;
+        ~Guard() { flag.store(false, std::memory_order_release); }
+    } guard{migrating_};
     int have = integer("General", "DefaultsVersion", 1);
     if (have >= kDefaultsVersion) return;
-    migrating_ = true;
     for (const auto& c : kChanges) {
         if (c.version <= have) continue;
         std::string cur = str(c.section, c.key, "");
@@ -323,11 +337,14 @@ void Config::migrate() {
         LOGI("settings: Lightbar.PlayerLeds = off (you had AmmoLeds=0)");
     }
     set("General", "DefaultsVersion", std::to_string(kDefaultsVersion));
-    migrating_ = false;
 }
 
 void Config::sync_missing_keys() {
-    if (syncing_ || migrating_) return;
+    if (migrating_.load(std::memory_order_acquire) || syncing_.exchange(true, std::memory_order_acq_rel)) return;
+    struct Guard {
+        std::atomic<bool>& flag;
+        ~Guard() { flag.store(false, std::memory_order_release); }
+    } guard{syncing_};
     std::vector<std::tuple<std::string, std::string, std::string>> missing;
     {
         std::shared_lock<std::shared_mutex> l(mu_);
@@ -362,10 +379,8 @@ void Config::sync_missing_keys() {
         }
     }
     if (missing.empty()) return;
-    syncing_ = true;
     if (set_many(missing))
         LOGI("settings: added %zu new option(s) to DualSenseRDR2.ini", missing.size());
-    syncing_ = false;
 }
 
 bool Config::set(const std::string& section, const std::string& key, const std::string& value) {

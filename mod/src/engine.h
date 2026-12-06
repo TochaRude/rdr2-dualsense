@@ -109,7 +109,7 @@ private:
     fx::Block update_gun(int raw, double now, EngineFrame& f, const GameHints& g);
     fx::Block update_reload(double now, EngineFrame& f);
     fx::Block update_auto(int raw, double now, EngineFrame& f);
-    fx::Block update_bow(int raw, double now, EngineFrame& f);
+    fx::Block update_bow(int raw, double now, EngineFrame& f, const GameHints& g);
     fx::Block update_melee(int raw, uint32_t pressed, double now, EngineFrame& f, const GameHints& g);
     fx::Block update_tension(const InputState& in, uint32_t pressed, double now, EngineFrame& f, const GameHints& g);
     fx::Block update_fishing(const InputState& in, double now, EngineFrame& f, const GameHints& g);
@@ -163,6 +163,7 @@ private:
     int melee_hits_seen_ = -1, melee_ko_seen_ = -1;
     int bow_creak_stage_ = 0;
     double bow_strain_t_ = -10;
+    bool bow_l2_held_ = false;
     double lasso_spin_t_ = -10;
     bool lasso_saw_unready_ = false;
     bool hammer_slipped_ = false, hammer_slip_wait_reset_ = false;

@@ -53,6 +53,7 @@ inline R invoke(uint64_t hash, Args... args) {
     if constexpr (std::is_void_v<R>) {
         (void)result;
     } else {
+        if (!result) return R{};
         R out;
         std::memcpy(&out, result, sizeof(R));
         return out;

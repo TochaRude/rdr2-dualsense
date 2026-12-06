@@ -72,7 +72,7 @@ void find_entry_points() {
         hit = p;
         if (++hits > 1) break;
     }
-    if (hits != 1) {
+    if (hits != 1 || hit < lo + 0x14) {
         LOGW("game files: device layer not found (%d matches) - game sounds only from LML mods", hits);
         return;
     }

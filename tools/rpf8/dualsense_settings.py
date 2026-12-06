@@ -69,7 +69,12 @@ TOUCHPAD_CHOICES = [
     ("X", "Jump / Reload (Square)"),
     ("B", "Melee / Cancel (Circle)"),
     ("A", "Sprint / Confirm (Cross)"),
+    *[("KEY_%c" % c, "Key: %c" % c) for c in range(ord("A"), ord("Z") + 1)],
+    *[("KEY_%d" % d, "Key: %d" % d) for d in range(10)],
+    *[("KEY_F%d" % f, "Key: F%d" % f) for f in range(1, 13)],
 ]
+
+MUTE_CHOICES = [("MUTE", "Toggle Mic Listening (Default)")] + TOUCHPAD_CHOICES
 
 
 ROWS = [
@@ -147,8 +152,9 @@ ROWS = [
     choice("lightbar_leds", "Lightbar", "PlayerLeds", "Player LEDs", "auto",
            [("auto", "Auto"), ("ammo", "Rounds"), ("health", "Health"), ("off", "Off")],
            "The LEDs under the touchpad. Auto: the rounds left while armed, your health when it changes."),
-    toggle("speaker_mechanics", "Speaker", "Mechanics", "Sounds from the Controller", False,
-           "Gun, bow, lasso, reload and UI sounds from the controller's speaker."),
+    choice("speaker_mechanics", "Speaker", "Mechanics", "Sounds from the Controller", "0",
+           [("0", "Off"), ("1", "Ambient & UI"), ("2", "All")],
+           "Off: muted. Ambient & UI: subtle environmental and menu sounds only. All: also plays holster, bow, lasso, blade and reload sounds."),
     level("speaker_volume", "Speaker", "Volume", "Speaker Volume", 0.35, 1.0, ""),
     toggle("speaker_ambient", "Speaker", "Ambient", "Ambient Speaker Sounds", True,
            "Environmental and subtle ambient sounds on the controller speaker."),
@@ -206,6 +212,8 @@ ROWS = [
            "Action triggered when swiping right on the touchpad."),
     choice("touchpad_twofinger", "Touchpad", "TwoFingerTap", "Two-Finger Tap", "OFF", TOUCHPAD_CHOICES,
            "Action triggered when tapping the touchpad with two fingers."),
+    choice("mute_button", "Touchpad", "MuteButton", "Mute Button", "MUTE", MUTE_CHOICES,
+           "Action triggered when pressing the Mute button below the PS button (default: toggle mod microphone listening)."),
 ]
 
 # Rows that only matter while a toggle is On (the page follows the toggle live, no script needed):
@@ -242,7 +250,7 @@ def _check_depends():
     kinds = {r["id"]: r["kind"] for r in ROWS if r["kind"] != "header"}
     for dep in (SHOW_IF, ACTIVE_IF):
         for row, parent in dep.items():
-            assert row in kinds and kinds.get(parent) == "toggle", "bad dependency %s -> %s" % (row, parent)
+            assert row in kinds and kinds.get(parent) in ("toggle", "choice"), "bad dependency %s -> %s" % (row, parent)
 
 
 _check_depends()

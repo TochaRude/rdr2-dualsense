@@ -101,14 +101,15 @@ private:
     std::string engine_name_;
     std::map<std::string, int> learned_break_;
     std::atomic<bool> reload_requested_{false};
-    std::atomic<bool> speaker_mechanics_{false};
+    std::atomic<int> speaker_mode_{0};  // 0 = off, 1 = ambient & UI, 2 = all (incl. actions)
     std::atomic<bool> speaker_ambient_{true}, speaker_ui_{true};
     std::vector<std::string> voice_greet_, voice_calm_, voice_stop_, voice_spur_;
     std::string voice_key_;           // the voice settings the recognizer runs with (restarted when they change)
     std::atomic<bool> whistle_on_{false};
     // a whistle waits ~1 s for the speech recognizer: if a spoken command ("chao") lands around it, it was a word
     std::atomic<double> whistle_at_{-1}, last_command_t_{-10};
-    bool triggers_on_ = true, haptics_on_ = true, wheel_resistance_ = true;
+    std::atomic<bool> triggers_on_{true}, haptics_on_{true};
+    bool wheel_resistance_ = true;
     float trigger_strength_ = 1.0f;
     uint32_t prev_buttons_ = 0;
     std::mutex status_mu_;

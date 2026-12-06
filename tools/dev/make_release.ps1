@@ -1,5 +1,5 @@
 # Builds the release zip: release\DualSenseRDR2-v<version>.zip (or -ExperimentalDS4 for DS4 experimental zip)
-#   DualSenseRDR2.asi, DualSenseRDR2\ (DualSenseCore.dll, weapons, haptics, sound labels, speech voices),
+#   DualSenseRDR2.asi, DualSenseRDR2.ini, DualSenseRDR2\ (DualSenseCore.dll, weapons, haptics, sound labels, speech voices),
 #   lml\ (the Settings page), README.txt, LICENSE.txt
 # Your personal calibration.json is NOT included (players get estimated zones + auto-align).
 param(
@@ -44,6 +44,11 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 try {
     New-Item -ItemType Directory -Force "$stage\DualSenseRDR2" | Out-Null
     Copy-Item $asi $stage
+    $configSrc = [System.IO.File]::ReadAllText("$root\mod\src\config.cpp", [System.Text.Encoding]::UTF8)
+    $iniMatch = [regex]::Match($configSrc, 'R"INI\(([\s\S]*?)\)INI"')
+    if (-not $iniMatch.Success) { throw "could not extract default ini from config.cpp" }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText("$stage\DualSenseRDR2.ini", $iniMatch.Groups[1].Value, $utf8NoBom)
     Copy-Item $coreDll "$stage\DualSenseRDR2\"
     foreach ($f in "weapons.json", "haptics.json", "sound_labels.json", "speech_voices.txt", "translations.json") { Copy-Item "$root\tools\trigger_lab\data\$f" "$stage\DualSenseRDR2\" }
     # the Settings page for Lenny's Mod Loader, laid out like <game>\lml

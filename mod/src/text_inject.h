@@ -110,8 +110,8 @@ inline std::string resolve_translation(const std::map<std::string, std::string>&
                                        const char* fallback_en) {
     auto it = dict.find(key);
     if (it != dict.end() && !it->second.empty()) return it->second;
-    if (key.rfind("DS_TOUCHPAD_", 0) == 0) {
-        size_t sep = key.find('_', 12);
+    if (key.rfind("DS_TOUCHPAD_", 0) == 0 || key.rfind("DS_MUTE_BUTTON_", 0) == 0) {
+        size_t sep = key.rfind("DS_MUTE_BUTTON_", 0) == 0 ? 14 : key.find('_', 12);
         if (sep != std::string::npos) {
             std::string suffix = key.substr(sep + 1);
             if (suffix != "DESC") {

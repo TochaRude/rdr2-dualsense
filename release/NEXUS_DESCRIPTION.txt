@@ -2,7 +2,7 @@
 
 NAME:     DualSense for RDR2 - Reworked
 URL:      https://www.nexusmods.com/reddeadredemption2/mods/11933
-VERSION:  2.2.2
+VERSION:  2.2.3
 CATEGORY: Gameplay
 SUMMARY (short):
 Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 94 weapons, 258 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 9 languages.
@@ -100,7 +100,7 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [/list]
 [/spoiler]
 
-[color=#e0a856][b]Full Feature Details (v2.2.2)[/b][/color]
+[color=#e0a856][b]Full Feature Details (v2.2.3)[/b][/color]
 [spoiler]
 [b]Adaptive Triggers (93 Weapons & Gameplay)[/b]
 [list]
@@ -143,6 +143,11 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*]Bluetooth haptics format thanks to [url=https://apps.sdore.me/SAxense]SAxense[/url][/*]
 [*]Russian localization review by [url=https://forums.nexusmods.com/profile/45917332-anothercoreas/]Anothercoreas[/url][/*]
 [/list]
+
+--- CHANGELOG 2.2.3 (for Nexus file changelog box, concise) ---
+- Fixed bow aiming and draw cancellation: the bow now requires aiming (L2) to draw/fire, and releasing L2 (even slowly) while drawing cleanly lets down the bowstring without firing an arrow or playing the bow release speaker sound, recoil kick, or arrow nock
+- Added keyboard key bindings (Key: A-Z, 0-9, F1-F12 in-game; plus extra keys, raw VK codes, and :HOLD in DualSenseRDR2.ini) to all Touchpad options for triggering keyboard-bound mods from the gamepad
+- Stability & bugfix pass: moved text-injection startup out of DllMain to avoid loader-lock deadlocks, fixed Lightbar.MuteLed=on, cleanly stops/restarts the GameAudio loopback thread on reload, hardened thread safety (audio banks, config reload, key injection), fixed locale-dependent SoundDelayMs parsing, and restricted F9/F10 hotkeys to the active game window
 
 --- CHANGELOG 2.2.2 (for Nexus file changelog box, concise) ---
 - Fixed manual-cocking desync so already-cocked guns never stay stuck in cocking mode (auto-resyncs on real shots & ready-state recovery)

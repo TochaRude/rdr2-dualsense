@@ -215,7 +215,7 @@ bool AudioEngine::start(HapticLibrary* lib) {
     return true;
 }
 
-void AudioEngine::stop() {
+void AudioEngine::stop_locked() {
     running_ = false;
     ga_running_ = false;
     mic_running_ = false;
@@ -224,9 +224,14 @@ void AudioEngine::stop() {
     ok_ = false;
 }
 
+void AudioEngine::stop() {
+    std::lock_guard<std::mutex> l(restart_mu_);
+    stop_locked();
+}
+
 void AudioEngine::restart() {
     std::lock_guard<std::mutex> l(restart_mu_);
-    stop();
+    stop_locked();
     {
         std::lock_guard<std::mutex> ml(mu_);
         incoming_.clear();
@@ -275,7 +280,8 @@ void AudioEngine::play(const Cue& c) {
         env_v.env.reserve(buf.size() / hop + 1);
         for (size_t i = 0; i < buf.size(); i += hop) {
             float l = 0, r = 0;
-            for (size_t k = i; k < std::min(buf.size(), i + hop); k += 2) {
+            size_t end = std::min(buf.size() & ~size_t(1), i + hop);
+            for (size_t k = i; k < end; k += 2) {
                 l = std::max(l, std::fabs(buf[k]));
                 r = std::max(r, std::fabs(buf[k + 1]));
             }
@@ -298,6 +304,7 @@ void AudioEngine::play(const Cue& c) {
 }
 
 void AudioEngine::track_play(uint64_t key, std::shared_ptr<const std::vector<float>> mono, double t0, float gl, float gr) {
+    if (!mono || mono->empty()) return;
     std::lock_guard<std::mutex> l(mu_);
     Track& t = tracks_[key];
     t.mono = std::move(mono);
@@ -637,8 +644,17 @@ void AudioEngine::bt_loop() {
 void AudioEngine::start_game_audio(float gain, const std::string& hint) {
     std::lock_guard<std::mutex> l(restart_mu_);
     game_audio_gain_ = gain;
-    if (loop_.joinable() && !ga_running_.load()) loop_.join();
-    if (gain <= 0 || loop_.joinable()) return;
+    if (gain <= 0.0f) {
+        ga_started_ = false;
+        ga_running_ = false;
+        if (loop_.joinable()) loop_.join();
+        return;
+    }
+    if (loop_.joinable() && (!ga_running_.load() || hint != ga_hint_)) {
+        ga_running_ = false;
+        loop_.join();
+    }
+    if (loop_.joinable()) return;
     ga_started_ = true;
     ga_hint_ = hint;
     ga_running_ = true;
@@ -677,7 +693,7 @@ void AudioEngine::loopback_thread(std::string hint) {
                 double rs_pos = 0;
                 float prev_l = 0, prev_r = 0;
                 const size_t rsz = ring_.size();
-                while (running_) {
+                if (rsz >= 4) while (running_ && ga_running_) {
                     Sleep(4);
                     UINT32 packet = 0;
                     HRESULT hr = cap->GetNextPacketSize(&packet);

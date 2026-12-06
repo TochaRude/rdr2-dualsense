@@ -530,9 +530,9 @@ int run_selftests(const fs::path& data) {
         std::set<std::string> ids;
         const MenuEntry* steps = nullptr; const MenuEntry* strength = nullptr; const MenuEntry* gyro = nullptr;
         const MenuEntry* trig = nullptr;
-        const MenuEntry* slip = nullptr; const MenuEntry* spk_amb = nullptr; const MenuEntry* spk_ui = nullptr;
+        const MenuEntry* slip = nullptr; const MenuEntry* spk_mech = nullptr; const MenuEntry* spk_amb = nullptr; const MenuEntry* spk_ui = nullptr;
         const MenuEntry* landing = nullptr; const MenuEntry* tod = nullptr; const MenuEntry* gyro_sens = nullptr;
-        const MenuEntry* gyro_out = nullptr; const MenuEntry* voice_conf = nullptr;
+        const MenuEntry* gyro_out = nullptr; const MenuEntry* voice_conf = nullptr; const MenuEntry* mute_btn = nullptr;
         bool ok = true;
         for (auto& e : SettingsMenu::entries()) {
             if (e.kind == MenuEntry::Header) continue;
@@ -544,6 +544,7 @@ int run_selftests(const fs::path& data) {
             if (id == "gyro_mode") gyro = &e;
             if (id == "triggers_enabled") trig = &e;
             if (id == "triggers_hammer_slip") slip = &e;
+            if (id == "speaker_mechanics") spk_mech = &e;
             if (id == "speaker_ambient") spk_amb = &e;
             if (id == "speaker_ui") spk_ui = &e;
             if (id == "haptics_landing") landing = &e;
@@ -551,10 +552,11 @@ int run_selftests(const fs::path& data) {
             if (id == "gyro_sensitivity") gyro_sens = &e;
             if (id == "gyro_output") gyro_out = &e;
             if (id == "voice_confidence") voice_conf = &e;
+            if (id == "mute_button") mute_btn = &e;
         }
-        CHECK(ok && ids.size() == 63 && steps && strength && gyro && trig && slip && spk_amb && spk_ui &&
-                  landing && tod && gyro_sens && gyro_out && voice_conf,
-              "page rows: unique ids, all 63 settings present");
+        CHECK(ok && ids.size() == 64 && steps && strength && gyro && trig && slip && spk_mech && spk_amb && spk_ui &&
+                  landing && tod && gyro_sens && gyro_out && voice_conf && mute_btn,
+              "page rows: unique ids, all 64 settings present");
         CHECK(SettingsMenu::page_max(*steps) == 100 && SettingsMenu::page_max(*strength) == 200, "levels: 0 .. max %");
         CHECK(SettingsMenu::page_value(*steps, cfg) == 35, "footsteps default 0.35 shows as exactly 35%");
         CHECK(SettingsMenu::page_ini(*steps, 37) == "0.37" && SettingsMenu::page_ini(*strength, 200) == "2" &&
@@ -567,6 +569,14 @@ int run_selftests(const fs::path& data) {
                   SettingsMenu::page_ini(*gyro, 3).empty(),
               "choice options");
         CHECK(SettingsMenu::page_value(*trig, cfg) == 1 && SettingsMenu::page_ini(*trig, 0) == "0", "toggle 0 / 1");
+        CHECK(SettingsMenu::option_labels(*spk_mech) ==
+                  std::vector<std::string>({"DS_SPEAKER_MECHANICS_0", "DS_SPEAKER_MECHANICS_1", "DS_SPEAKER_MECHANICS_2"}) &&
+                  SettingsMenu::page_value(*spk_mech, cfg) == 0 && SettingsMenu::page_ini(*spk_mech, 1) == "1" &&
+                  SettingsMenu::page_ini(*spk_mech, 2) == "2" && SettingsMenu::page_ini(*spk_mech, 3).empty(),
+              "speaker mode choice options");
+        CHECK(SettingsMenu::page_value(*mute_btn, cfg) == 0 && SettingsMenu::page_ini(*mute_btn, 0) == "MUTE" &&
+                  SettingsMenu::page_ini(*mute_btn, 1) == "OFF",
+              "mute_button defaults to MUTE and exposes OFF");
         CHECK(SettingsMenu::page_value(*slip, cfg) == 1 && SettingsMenu::page_ini(*slip, 0) == "0" &&
                   SettingsMenu::page_value(*spk_amb, cfg) == 1 && SettingsMenu::page_value(*spk_ui, cfg) == 1 &&
                   SettingsMenu::page_value(*tod, cfg) == 0 && SettingsMenu::page_ini(*tod, 0) == "auto" &&
@@ -671,6 +681,59 @@ int run_selftests(const fs::path& data) {
         Rig e(cat.resolve_name("WEAPON_BOW"));
         e.pull(200, 10).hold(200, 0.1).release();
         CHECK(e.count("bow_letdown") == 1 && e.count("bow_release") == 0, "early bow release lets down without firing");
+
+        Rig c(cat.resolve_name("WEAPON_BOW"));
+        c.pull(200, 10, 200).hold(200, 1.2, 200).hold(200, 0.2, 0).release();
+        int cancel_spk = 0;
+        for (const auto& fr : c.frames)
+            for (const auto& cue_item : fr.cues)
+                if (cue_item.name == "bow_creak" && cue_item.speaker) ++cancel_spk;
+        CHECK(c.count("bow_letdown") == 1 && c.count("bow_release") == 0 && c.count("bow_nock") == 0 && cancel_spk == 1,
+              "releasing L2 cancels aimed bow draw with letdown and no bow_release");
+
+        Rig a(cat.resolve_name("WEAPON_BOW"));
+        a.hints.valid = true;
+        a.hints.hip_fire = false;
+        a.pull(200, 10, 200).hold(200, 1.2, 200).release(10, 200);
+        CHECK(a.count("bow_release") == 1 && a.count("bow_letdown") == 0,
+              "releasing R2 while holding L2 fires aimed bow normally");
+
+        // In-game: pressing R2 without L2 must not draw or fire the bow
+        Rig no_aim(cat.resolve_name("WEAPON_BOW"));
+        no_aim.hints.valid = true;
+        no_aim.hints.hip_fire = true;
+        no_aim.pull(200, 10, 0).hold(200, 1.2, 0).release(10, 0);
+        CHECK(no_aim.count("bow_creak") == 0 && no_aim.count("bow_release") == 0 &&
+              no_aim.count("bow_letdown") == 0 && no_aim.frames.back().r2 == fx::off() &&
+              no_aim.frames.back().game_rt == -1,
+              "in-game bow does not draw or fire on R2 alone without L2");
+
+        // In-game slow L2 release: game_rt must stay 255 while L2 is still in aiming deadzone (e.g. 30 -> 15)
+        Rig slow_l2(cat.resolve_name("WEAPON_BOW"));
+        slow_l2.hints.valid = true;
+        slow_l2.hints.hip_fire = false;
+        slow_l2.pull(200, 10, 200).hold(200, 1.2, 200);
+        slow_l2.hold(200, 0.1, 30);
+        const int rt_at_30 = slow_l2.frames.back().game_rt;
+        slow_l2.hold(200, 0.1, 15);
+        const int rt_at_15 = slow_l2.frames.back().game_rt;
+        slow_l2.hints.hip_fire = true;
+        slow_l2.hold(200, 0.2, 0).release(10, 0);
+        int slow_spk = 0;
+        for (const auto& fr : slow_l2.frames)
+            for (const auto& cue_item : fr.cues)
+                if (cue_item.name == "bow_creak" && cue_item.speaker) ++slow_spk;
+        CHECK(rt_at_30 == 255 && rt_at_15 == 255 && slow_l2.count("bow_letdown") == 1 &&
+              slow_l2.count("bow_release") == 0 && slow_l2.count("bow_nock") == 0 && slow_spk == 1,
+              "slow L2 release keeps R2 held while aiming and lets down without firing");
+
+        // Fast L2 release followed immediately by R2 release before hip_fire updates
+        Rig fast_l2(cat.resolve_name("WEAPON_BOW"));
+        fast_l2.hints.valid = true;
+        fast_l2.hints.hip_fire = false;
+        fast_l2.pull(200, 10, 200).hold(200, 1.2, 200).hold(200, 0.02, 0).release(10, 0);
+        CHECK(fast_l2.count("bow_letdown") == 1 && fast_l2.count("bow_release") == 0,
+              "fast L2 release before R2 release lets down without firing");
     }
     {   // lasso: spinning loop at natural cadence while L2+R2 held, throw on R2 release, ignore R2 until rope returns
         Rig r(cat.resolve_name("WEAPON_LASSO"));
@@ -756,14 +819,14 @@ int run_selftests(const fs::path& data) {
         CHECK(lib.render(c, out) && out.size() > 100, "recipe renders");
         CHECK(!lib.speaker_sound(c, out), "hammer_cock skips speaker when no real recording is present");
         CHECK(HapticLibrary::speaker_category("hammer_cock") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("reload_round") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("gun_draw") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("gun_holster") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("bow_release") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("lasso_spin") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("lasso_throw") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("bow_creak") == SpeakerCategory::Mech &&
-              HapticLibrary::speaker_category("impact_blade") == SpeakerCategory::Mech &&
+              HapticLibrary::speaker_category("reload_round") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("gun_draw") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("gun_holster") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("bow_release") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("lasso_spin") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("lasso_throw") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("bow_creak") == SpeakerCategory::Actions &&
+              HapticLibrary::speaker_category("impact_blade") == SpeakerCategory::Actions &&
               HapticLibrary::speaker_category("skin_cut") == SpeakerCategory::Ambient &&
               HapticLibrary::speaker_category("rain_drop") == SpeakerCategory::Ambient &&
               HapticLibrary::speaker_category("hail_drop") == SpeakerCategory::Ambient &&
@@ -1508,6 +1571,118 @@ int run_selftests(const fs::path& data) {
             CHECK(input().get_state(0, &st_clk) == ERROR_SUCCESS &&
                       (st_clk.Gamepad.wButtons & XINPUT_GAMEPAD_RIGHT_THUMB) == 0,
                   "Clicking the touchpad suppresses accidental swipe injection");
+
+            // Keyboard touchpad bindings: parsing, menu options, click-hold, swipe, and disconnect release
+            const TouchAction act_kk = touch_action_from_name("KEY_K");
+            const TouchAction act_ka = touch_action_from_name("key_a");
+            const TouchAction act_ga = touch_action_from_name("A");
+            const TouchAction act_f5 = touch_action_from_name("KEY_F5");
+            const TouchAction act_k0 = touch_action_from_name("KEY_0");
+            const TouchAction act_n5 = touch_action_from_name("KEY_NUM5");
+            const TouchAction act_sp = touch_action_from_name("KEY_SPACE");
+            const TouchAction act_hx = touch_action_from_name("KEY_0x4B");
+            const TouchAction act_dc = touch_action_from_name("KEY_75");
+            const TouchAction act_hd = touch_action_from_name("KEY_K:HOLD");
+            const TouchAction act_tm = touch_action_from_name("KEY_K:0.4");
+            CHECK(act_kk.vk == 'K' && act_kk.buttons == 0 && std::fabs(act_kk.hold_s - 0.15) < 1e-6 &&
+                      act_ka.vk == 'A' && act_ka.buttons == 0 &&
+                      act_ga.buttons == XINPUT_GAMEPAD_A && act_ga.vk == 0 &&
+                      act_f5.vk == VK_F5 && act_k0.vk == '0' &&
+                      act_n5.vk == VK_NUMPAD5 && act_sp.vk == VK_SPACE &&
+                      act_hx.vk == 0x4B && act_dc.vk == 0x4B &&
+                      act_hd.vk == 'K' && act_hd.hold_s >= 0.5 &&
+                      act_tm.vk == 'K' && std::fabs(act_tm.hold_s - 0.4) < 1e-6,
+                  "Touchpad KEY_... actions parse letters, digits, F-keys, named keys, raw VKs, and durations");
+
+            bool has_key_a = false, has_key_f12 = false;
+            if (tp_up) {
+                for (const auto& ch : tp_up->choices) {
+                    if (ch.value == "KEY_A") has_key_a = true;
+                    if (ch.value == "KEY_F12") has_key_f12 = true;
+                }
+            }
+            CHECK(has_key_a && has_key_f12, "Touchpad SettingsMenu rows include KEY_A..KEY_F12 choices");
+
+            static std::vector<std::pair<uint16_t, bool>> key_events;
+            key_events.clear();
+            input().set_key_sender_for_test([](uint16_t vk, bool down) { key_events.emplace_back(vk, down); });
+            {
+                std::ofstream o(tp_ini);
+                o << "[Touchpad]\nClick=KEY_K\nSwipeUp=KEY_L\n";
+            }
+            config().load(tp_ini.wstring());
+            input().configure();
+
+            InputState ks{};
+            ks.fresh = true;
+            ks.buttons = TOUCHPAD;
+            input().publish(ks, -1, true);
+            input().publish(ks, -1, true);   // held: must not duplicate key-down
+            ks.buttons = 0;
+            input().publish(ks, -1, true);
+            CHECK(key_events.size() == 2 &&
+                      key_events[0].first == 'K' && key_events[0].second &&
+                      key_events[1].first == 'K' && !key_events[1].second,
+                  "Touchpad Click=KEY_K sends key-down while held and key-up on release");
+
+            key_events.clear();
+            const double t2 = now_s();
+            ks.t = t2;
+            ks.touch[0] = {true, 3, 500, 900};
+            input().track_touch(ks);
+            ks.t = t2 + 0.10;
+            ks.touch[0] = {true, 3, 500, 200};
+            input().track_touch(ks);
+            ks.t = t2 + 0.15;
+            ks.touch[0] = {false, 0, 500, 200};
+            input().track_touch(ks);
+            input().publish(ks, -1, true);
+            input().publish(ks, -1, false);  // disconnect must release active key
+            CHECK(key_events.size() == 2 &&
+                      key_events[0].first == 'L' && key_events[0].second &&
+                      key_events[1].first == 'L' && !key_events[1].second,
+                  "Touchpad SwipeUp=KEY_L sends key-down and releases cleanly on disconnect");
+
+            input().set_key_sender_for_test(nullptr);
+            key_events.clear();
+
+            // MuteButton: MUTE (mic toggle), MAP (Start hold), KEY_F5 (keyboard VK_F5)
+            { std::ofstream o(tp_ini); o << "[Touchpad]\nMuteButton=MUTE\n"; }
+            config().load(tp_ini.wstring());
+            input().configure();
+            CHECK(input().mute_toggles_mic(), "MuteButton=MUTE keeps mic toggle enabled");
+
+            { std::ofstream o(tp_ini); o << "[Touchpad]\nMuteButton=MAP\n"; }
+            config().load(tp_ini.wstring());
+            input().configure();
+            CHECK(!input().mute_toggles_mic(), "MuteButton=MAP disables mic toggle");
+            InputState ms{};
+            ms.fresh = true;
+            ms.buttons = MUTE;
+            input().publish(ms, -1, true);
+            XINPUT_STATE xout{};
+            input().get_state(0, &xout);
+            CHECK((xout.Gamepad.wButtons & XINPUT_GAMEPAD_START) != 0,
+                  "MuteButton=MAP injects XINPUT_GAMEPAD_START hold when MUTE pressed");
+            ms.buttons = 0;
+            input().publish(ms, -1, true);
+
+            key_events.clear();
+            input().set_key_sender_for_test([](uint16_t vk, bool down) { key_events.emplace_back(vk, down); });
+            { std::ofstream o(tp_ini); o << "[Touchpad]\nMuteButton=KEY_F5\n"; }
+            config().load(tp_ini.wstring());
+            input().configure();
+            CHECK(!input().mute_toggles_mic(), "MuteButton=KEY_F5 disables mic toggle");
+            ms.buttons = MUTE;
+            input().publish(ms, -1, true);
+            ms.buttons = 0;
+            input().publish(ms, -1, true);
+            CHECK(key_events.size() == 2 &&
+                      key_events[0].first == VK_F5 && key_events[0].second &&
+                      key_events[1].first == VK_F5 && !key_events[1].second,
+                  "MuteButton=KEY_F5 sends VK_F5 down and up on MUTE press/release");
+            input().set_key_sender_for_test(nullptr);
+            key_events.clear();
 
             { std::ofstream o(tp_ini); o << Config::default_text(); }
             config().load(tp_ini.wstring());

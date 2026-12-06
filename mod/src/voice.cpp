@@ -144,10 +144,15 @@ void Voice::loop(std::vector<std::string> phrases, float min_conf) {
                                       "and", "you", "here", "there", "hi", "high", "doing", "day"})
                     words.push_back(d);
                 SPSTATEHANDLE rule = nullptr;
-                grammar->GetRule(L"words", 0, SPRAF_TopLevel | SPRAF_Active, TRUE, &rule);
-                for (auto& w : words) grammar->AddWordTransition(rule, nullptr, widen(w).c_str(), L" ", SPWT_LEXICAL, 1.0f, nullptr);
-                grammar->Commit(0);
-                grammar->SetRuleState(nullptr, nullptr, SPRS_ACTIVE);
+                HRESULT ghr = grammar->GetRule(L"words", 0, SPRAF_TopLevel | SPRAF_Active, TRUE, &rule);
+                if (SUCCEEDED(ghr) && rule) {
+                    for (auto& w : words)
+                        grammar->AddWordTransition(rule, nullptr, widen(w).c_str(), L" ", SPWT_LEXICAL, 1.0f, nullptr);
+                    grammar->Commit(0);
+                    grammar->SetRuleState(nullptr, nullptr, SPRS_ACTIVE);
+                } else {
+                    LOGW("voice: grammar GetRule failed (0x%08lX)", ghr);
+                }
                 std::string list;
                 for (auto& p : phrases) list += (list.empty() ? "" : " / ") + p;
                 LOGI("voice: listening for \"%s\" on the controller mic", list.c_str());

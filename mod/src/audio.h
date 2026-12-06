@@ -70,6 +70,7 @@ public:
     void set_tracks_muted(bool m) { tracks_muted_ = m; }   // game paused: the tracks fade out, keep their clock
 
 private:
+    void stop_locked();
     void render_thread();
     void loopback_thread(std::string hint);
     void mic_thread(float sens);

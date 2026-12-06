@@ -89,29 +89,91 @@ bool Input::install_hook() {
     return a && b;
 }
 
+static uint16_t vk_from_spec(const std::string& spec) {
+    if (spec.empty()) return 0;
+    if (spec.size() == 1) {
+        char c = spec[0];
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) return uint16_t(c);
+        return 0;
+    }
+    if (spec[0] == 'F' && spec.size() <= 3 &&
+        std::all_of(spec.begin() + 1, spec.end(), [](unsigned char c) { return std::isdigit(c); })) {
+        int n = std::stoi(spec.substr(1));
+        if (n >= 1 && n <= 24) return uint16_t(VK_F1 + (n - 1));
+    }
+    if (spec.size() == 4 && spec.rfind("NUM", 0) == 0 && spec[3] >= '0' && spec[3] <= '9')
+        return uint16_t(VK_NUMPAD0 + (spec[3] - '0'));
+    static const std::pair<const char*, uint16_t> named[] = {
+        {"SPACE", VK_SPACE}, {"ENTER", VK_RETURN}, {"RETURN", VK_RETURN}, {"TAB", VK_TAB},
+        {"ESC", VK_ESCAPE}, {"ESCAPE", VK_ESCAPE}, {"BACKSPACE", VK_BACK}, {"BS", VK_BACK},
+        {"LSHIFT", VK_LSHIFT}, {"SHIFT", VK_LSHIFT}, {"RSHIFT", VK_RSHIFT},
+        {"LCTRL", VK_LCONTROL}, {"CTRL", VK_LCONTROL}, {"RCTRL", VK_RCONTROL},
+        {"LALT", VK_LMENU}, {"ALT", VK_LMENU}, {"RALT", VK_RMENU},
+        {"INSERT", VK_INSERT}, {"INS", VK_INSERT}, {"DELETE", VK_DELETE}, {"DEL", VK_DELETE},
+        {"HOME", VK_HOME}, {"END", VK_END}, {"PGUP", VK_PRIOR}, {"PAGEUP", VK_PRIOR},
+        {"PGDN", VK_NEXT}, {"PAGEDOWN", VK_NEXT},
+        {"UP", VK_UP}, {"DOWN", VK_DOWN}, {"LEFT", VK_LEFT}, {"RIGHT", VK_RIGHT},
+        {"MINUS", VK_OEM_MINUS}, {"OEM_MINUS", VK_OEM_MINUS},
+        {"PLUS", VK_OEM_PLUS}, {"OEM_PLUS", VK_OEM_PLUS},
+        {"NUM_ADD", VK_ADD}, {"NUM_SUB", VK_SUBTRACT}, {"NUM_MUL", VK_MULTIPLY}, {"NUM_DIV", VK_DIVIDE},
+    };
+    for (auto& [k, v] : named)
+        if (spec == k) return v;
+    if (spec.size() > 2 && spec[0] == '0' && spec[1] == 'X' &&
+        std::all_of(spec.begin() + 2, spec.end(), [](unsigned char c) { return std::isxdigit(c); })) {
+        unsigned long v = std::strtoul(spec.c_str() + 2, nullptr, 16);
+        if (v >= 1 && v <= 254) return uint16_t(v);
+    }
+    if (spec.size() >= 2 &&
+        std::all_of(spec.begin(), spec.end(), [](unsigned char c) { return std::isdigit(c); })) {
+        unsigned long v = std::strtoul(spec.c_str(), nullptr, 10);
+        if (v >= 1 && v <= 254) return uint16_t(v);
+    }
+    return 0;
+}
+
 TouchAction touch_action_from_name(const std::string& n0) {
     size_t a = n0.find_first_not_of(" \t\r\n");
-    if (a == std::string::npos) return {0, 0.0};
+    if (a == std::string::npos) return {0, 0, 0.0};
     size_t b = n0.find_last_not_of(" \t\r\n");
     std::string n;
     for (char c : n0.substr(a, b - a + 1)) n += char(toupper((unsigned char)c));
-    if (n == "OFF" || n == "NONE") return {0, 0.0};
-    if (n == "LS" || n == "L3" || n == "CALM_HORSE" || n == "PAT_HORSE") return {XINPUT_GAMEPAD_LEFT_THUMB, 0.22};
-    if (n == "EAGLE_EYE") return {WORD(XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB), 0.22};
-    if (n == "MAP") return {XINPUT_GAMEPAD_START, 0.70};
-    if (n == "CINEMATIC") return {XINPUT_GAMEPAD_BACK, 0.70};
-    if (n == "LONG_WHISTLE") return {XINPUT_GAMEPAD_DPAD_UP, 0.70};
-    if (n == "SATCHEL") return {XINPUT_GAMEPAD_DPAD_RIGHT, 0.70};
-    if (n == "JOURNAL") return {XINPUT_GAMEPAD_DPAD_LEFT, 0.70};
-    if (n == "UP") return {XINPUT_GAMEPAD_DPAD_UP, 0.18};
+    if (n == "OFF" || n == "NONE") return {0, 0, 0.0};
+    if (n.rfind("KEY_", 0) == 0) {
+        std::string spec = n.substr(4);
+        double hold_s = 0.15;
+        if (size_t colon = spec.find(':'); colon != std::string::npos) {
+            std::string dur = spec.substr(colon + 1);
+            spec = spec.substr(0, colon);
+            if (dur == "HOLD") {
+                hold_s = 0.70;
+            } else {
+                char* end = nullptr;
+                double sec = std::strtod(dur.c_str(), &end);
+                if (dur.empty() || !end || *end != '\0' || !std::isfinite(sec) || sec <= 0.0)
+                    return {0, 0, 0.0};
+                hold_s = clampv(sec, 0.05, 5.0);
+            }
+        }
+        uint16_t vk = vk_from_spec(spec);
+        return vk ? TouchAction{0, vk, hold_s} : TouchAction{0, 0, 0.0};
+    }
+    if (n == "LS" || n == "L3" || n == "CALM_HORSE" || n == "PAT_HORSE") return {XINPUT_GAMEPAD_LEFT_THUMB, 0, 0.22};
+    if (n == "EAGLE_EYE") return {WORD(XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB), 0, 0.22};
+    if (n == "MAP") return {XINPUT_GAMEPAD_START, 0, 0.70};
+    if (n == "CINEMATIC") return {XINPUT_GAMEPAD_BACK, 0, 0.70};
+    if (n == "LONG_WHISTLE") return {XINPUT_GAMEPAD_DPAD_UP, 0, 0.70};
+    if (n == "SATCHEL") return {XINPUT_GAMEPAD_DPAD_RIGHT, 0, 0.70};
+    if (n == "JOURNAL") return {XINPUT_GAMEPAD_DPAD_LEFT, 0, 0.70};
+    if (n == "UP") return {XINPUT_GAMEPAD_DPAD_UP, 0, 0.18};
     static const std::pair<const char*, WORD> map[] = {
         {"A", XINPUT_GAMEPAD_A}, {"B", XINPUT_GAMEPAD_B}, {"X", XINPUT_GAMEPAD_X}, {"Y", XINPUT_GAMEPAD_Y},
         {"LB", XINPUT_GAMEPAD_LEFT_SHOULDER}, {"RB", XINPUT_GAMEPAD_RIGHT_SHOULDER}, {"BACK", XINPUT_GAMEPAD_BACK},
         {"START", XINPUT_GAMEPAD_START}, {"RS", XINPUT_GAMEPAD_RIGHT_THUMB},
         {"DOWN", XINPUT_GAMEPAD_DPAD_DOWN}, {"LEFT", XINPUT_GAMEPAD_DPAD_LEFT}, {"RIGHT", XINPUT_GAMEPAD_DPAD_RIGHT},
     };
-    for (auto& [k, v] : map) if (n == k) return {v, 0.15};
-    return {0, 0.0};
+    for (auto& [k, v] : map) if (n == k) return {v, 0, 0.15};
+    return {0, 0, 0.0};
 }
 
 WORD xbutton_from_name(const std::string& n0) {
@@ -131,11 +193,21 @@ void Input::configure() {
     gc.stick_dz = clampv(c.num("Gyro", "StickDeadzone", 0.2f), 0.0f, 0.5f);
     gc.invert_x = c.flag("Gyro", "InvertX", false) ? -1.0f : 1.0f;
     gc.invert_y = c.flag("Gyro", "InvertY", false) ? -1.0f : 1.0f;
-    gc.stick_out = c.str("Gyro", "Output", "camera") == "stick";
+    std::string out_mode = c.str("Gyro", "Output", "camera");
+    for (char& ch : out_mode) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    gc.stick_out = out_mode == "stick";
     hide_other_ = c.flag("General", "HideOtherPads", true);
     world().gyro_enabled = gc.mode != 0;
     world().gyro_wants_always = gc.mode == 2;
-    auto to_cfg = [](const TouchAction& ta) -> TouchActionCfg { return {ta.buttons, ta.hold_s}; };
+    auto to_cfg = [](const TouchAction& ta) -> TouchActionCfg { return {ta.buttons, ta.vk, ta.hold_s}; };
+    std::string mute_raw = c.str("Touchpad", "MuteButton", "MUTE");
+    std::string mute_norm;
+    for (char ch : mute_raw) {
+        if (!std::isspace(static_cast<unsigned char>(ch)))
+            mute_norm.push_back(char(std::toupper(static_cast<unsigned char>(ch))));
+    }
+    const bool mute_mic = (mute_norm == "MUTE" || mute_norm == "MIC_MUTE" || mute_norm == "MIC");
+    mute_is_mic_.store(mute_mic, std::memory_order_relaxed);
     std::lock_guard<std::mutex> l(mu_);
     touch_click_ = to_cfg(touch_action_from_name(c.str("Touchpad", "Click", "BACK")));
     swipe_[0] = to_cfg(touch_action_from_name(c.str("Touchpad", "SwipeUp", "")));
@@ -143,6 +215,7 @@ void Input::configure() {
     swipe_[2] = to_cfg(touch_action_from_name(c.str("Touchpad", "SwipeLeft", "")));
     swipe_[3] = to_cfg(touch_action_from_name(c.str("Touchpad", "SwipeRight", "")));
     two_finger_ = to_cfg(touch_action_from_name(c.str("Touchpad", "TwoFingerTap", "")));
+    mute_btn_ = mute_mic ? TouchActionCfg{} : to_cfg(touch_action_from_name(mute_raw));
     gyro_cfg_ = gc;
 }
 
@@ -157,6 +230,68 @@ void Input::inject(WORD button, double seconds) {
         }
     }
     injections_.push_back({button, until});
+}
+
+void Input::inject_key(uint16_t vk, double seconds) {
+    if (!vk || seconds <= 0.0) return;
+    double until = now_s() + seconds;
+    std::lock_guard<std::mutex> l(mu_);
+    for (auto& inj : key_injections_) {
+        if (inj.vk == vk) {
+            inj.until = std::max(inj.until, until);
+            return;
+        }
+    }
+    key_injections_.push_back({vk, until});
+}
+
+void Input::set_key_sender_for_test(KeySender fn) {
+    std::lock_guard<std::mutex> l(mu_);
+    key_sender_ = fn;
+    key_injections_.clear();
+    active_vks_.clear();
+}
+
+static bool is_game_foreground() {
+    HWND fg = GetForegroundWindow();
+    if (!fg) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(fg, &pid);
+    return pid == GetCurrentProcessId();
+}
+
+static bool is_extended_vk(uint16_t vk) {
+    switch (vk) {
+    case VK_INSERT:
+    case VK_DELETE:
+    case VK_HOME:
+    case VK_END:
+    case VK_PRIOR:
+    case VK_NEXT:
+    case VK_LEFT:
+    case VK_RIGHT:
+    case VK_UP:
+    case VK_DOWN:
+    case VK_RCONTROL:
+    case VK_RMENU:
+    case VK_DIVIDE:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static void send_vk(uint16_t vk, bool down, Input::KeySender custom) {
+    if (custom) {
+        custom(vk, down);
+        return;
+    }
+    INPUT in{};
+    in.type = INPUT_KEYBOARD;
+    in.ki.wVk = vk;
+    in.ki.wScan = WORD(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+    in.ki.dwFlags = (down ? 0 : KEYEVENTF_KEYUP) | (is_extended_vk(vk) ? KEYEVENTF_EXTENDEDKEY : 0);
+    SendInput(1, &in, sizeof in);
 }
 
 void Input::hold_lt(double seconds) {
@@ -209,26 +344,83 @@ void Input::publish(const InputState& s, int game_rt, bool connected) {
             g.sThumbRY = SHORT(clampv(int(g.sThumbRY) + int(gy * 32767.0f), -32768, 32767));
     }
     double t = now_s();
-    std::lock_guard<std::mutex> l(mu_);
-    const bool tp_down = (s.buttons & TOUCHPAD) != 0;
-    if (touch_click_.buttons) {
-        if (touch_click_.hold_s >= 0.5) {
-            if (tp_down && !prev_touchpad_btn_) injections_.push_back({touch_click_.buttons, t + touch_click_.hold_s});
-        } else if (tp_down) {
-            g.wButtons |= touch_click_.buttons;
+    const bool fg = is_game_foreground();
+    std::vector<uint16_t> to_press, to_release;
+    KeySender sender = nullptr;
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        const bool tp_down = (s.buttons & TOUCHPAD) != 0;
+        const bool mute_down = (s.buttons & MUTE) != 0;
+        std::vector<uint16_t> desired_vks;
+        auto add_vk = [&](uint16_t vk) {
+            if (vk && std::find(desired_vks.begin(), desired_vks.end(), vk) == desired_vks.end())
+                desired_vks.push_back(vk);
+        };
+        const bool allow_keys = connected && (key_sender_ != nullptr || fg);
+        auto apply_held_action = [&](const TouchActionCfg& cfg, bool down, bool prev) {
+            if (cfg.buttons) {
+                if (cfg.hold_s >= 0.5) {
+                    if (down && !prev) injections_.push_back({cfg.buttons, t + cfg.hold_s});
+                } else if (down) {
+                    g.wButtons |= cfg.buttons;
+                }
+            }
+            if (allow_keys && cfg.vk) {
+                if (cfg.hold_s >= 0.5) {
+                    if (down && !prev) {
+                        bool merged = false;
+                        for (auto& inj : key_injections_) {
+                            if (inj.vk == cfg.vk) {
+                                inj.until = std::max(inj.until, t + cfg.hold_s);
+                                merged = true;
+                                break;
+                            }
+                        }
+                        if (!merged) key_injections_.push_back({cfg.vk, t + cfg.hold_s});
+                    }
+                } else if (down) {
+                    add_vk(cfg.vk);
+                }
+            }
+        };
+        apply_held_action(touch_click_, tp_down, prev_touchpad_btn_);
+        apply_held_action(mute_btn_, mute_down, prev_mute_btn_);
+        if (allow_keys) {
+            for (auto it = key_injections_.begin(); it != key_injections_.end();) {
+                if (t < it->until) {
+                    add_vk(it->vk);
+                    ++it;
+                } else {
+                    it = key_injections_.erase(it);
+                }
+            }
+        } else {
+            key_injections_.clear();
+        }
+        for (uint16_t vk : active_vks_)
+            if (std::find(desired_vks.begin(), desired_vks.end(), vk) == desired_vks.end()) to_release.push_back(vk);
+        for (uint16_t vk : desired_vks)
+            if (std::find(active_vks_.begin(), active_vks_.end(), vk) == active_vks_.end()) to_press.push_back(vk);
+        active_vks_ = std::move(desired_vks);
+        sender = key_sender_;
+        prev_touchpad_btn_ = tp_down;
+        prev_mute_btn_ = mute_down;
+        for (auto it = injections_.begin(); it != injections_.end();) {
+            if (t < it->until) { g.wButtons |= it->button; ++it; }
+            else it = injections_.erase(it);
+        }
+        if (t < lt_until_) g.bLeftTrigger = 255;          // the mod is holding L2 (focus for a greeting)
+        if (lt_probe_ >= 0) g.bLeftTrigger = BYTE(lt_probe_);   // aim threshold measurement (world.cpp, F11)
+        connected_ = connected;
+        if (std::memcmp(&g, &state_.Gamepad, sizeof g) != 0) {
+            state_.Gamepad = g;
+            state_.dwPacketNumber = ++packet_;
         }
     }
-    prev_touchpad_btn_ = tp_down;
-    for (auto it = injections_.begin(); it != injections_.end();) {
-        if (t < it->until) { g.wButtons |= it->button; ++it; }
-        else it = injections_.erase(it);
-    }
-    if (t < lt_until_) g.bLeftTrigger = 255;          // the mod is holding L2 (focus for a greeting)
-    if (lt_probe_ >= 0) g.bLeftTrigger = BYTE(lt_probe_);   // aim threshold measurement (world.cpp, F11)
-    connected_ = connected;
-    if (std::memcmp(&g, &state_.Gamepad, sizeof g) != 0) {
-        state_.Gamepad = g;
-        state_.dwPacketNumber = ++packet_;
+    if (!to_release.empty() || !to_press.empty()) {
+        std::lock_guard<std::mutex> kl(send_vk_mu_);
+        for (uint16_t vk : to_release) send_vk(vk, false, sender);
+        for (uint16_t vk : to_press) send_vk(vk, true, sender);
     }
 }
 
@@ -305,15 +497,17 @@ void Input::track_touch(const InputState& s) {
                 two_btn = two_finger_;
                 for (int i = 0; i < 4; ++i) sw[i] = swipe_[i];
             }
+            auto fire = [&](const TouchActionCfg& act) {
+                if (act.buttons) inject(act.buttons, act.hold_s);
+                if (act.vk) inject_key(act.vk, act.hold_s);
+            };
             if (two_ && dt < 0.35 && std::abs(dx) < 150 && std::abs(dy) < 150) {
-                inject(two_btn.buttons, two_btn.hold_s);
+                fire(two_btn);
             } else if (!two_ && dt < 0.75) {
                 if (std::abs(dy) > 260 && std::abs(dy) > std::abs(dx)) {
-                    const auto& act = sw[dy < 0 ? 0 : 1];
-                    inject(act.buttons, act.hold_s);
+                    fire(sw[dy < 0 ? 0 : 1]);
                 } else if (std::abs(dx) > 380) {
-                    const auto& act = sw[dx < 0 ? 2 : 3];
-                    inject(act.buttons, act.hold_s);
+                    fire(sw[dx < 0 ? 2 : 3]);
                 }
             }
         }

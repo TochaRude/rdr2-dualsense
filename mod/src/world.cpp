@@ -764,6 +764,10 @@ void World::reset_session_state() {
     tile_at_ = 0;
     was_climbing_ = was_vaulting_ = was_door_ = false;
     explosion_on_ = false;
+    if (probe_v_ >= 0) {
+        probe_v_ = -1;
+        input().probe_lt(-1);
+    }
     gyro_pitch_mute_until_.store(0.0, std::memory_order_relaxed);
 }
 
@@ -1092,7 +1096,7 @@ void World::tick() {
                 s.horse_braking = true;
                 s.horse_brake_decel = clampv((hdecel - 4.0f) / 10.0f, 0.2f, 1.0f);
             }
-            float pitch = GET_ENTITY_ROTATION(horse).x;
+            float pitch = s.mount_pitch;
             if (pitch > 24.0f) horse_rearing_ = true;
             else if (horse_rearing_ && pitch < 10.0f) {
                 horse_rearing_ = false;
@@ -2003,7 +2007,10 @@ void World::tick() {
 
     // --- the surface under you: F10 shows what it is, F10 again (while shown) changes it ---
     int key = cfg.integer("General", "TeachSurfaceKey", 121);
-    bool down = (GetAsyncKeyState(key) & 0x8000) != 0;
+    HWND fg = GetForegroundWindow();
+    DWORD fg_pid = 0;
+    bool in_fg = fg && (GetWindowThreadProcessId(fg, &fg_pid), fg_pid == GetCurrentProcessId());
+    bool down = in_fg && (GetAsyncKeyState(key) & 0x8000) != 0;
     if (down && !teach_down_) {
         Entity who = horse ? horse : me;
         Vector3 c = GET_ENTITY_COORDS(who);

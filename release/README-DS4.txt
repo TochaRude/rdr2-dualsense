@@ -1,4 +1,4 @@
-DualSense for RDR2  v2.2.2-ds4-exp.1  -  Experimental DualShock 4 Edition (by OldKrab & TochaRude)
+DualSense for RDR2  v2.2.3-ds4-exp.1  -  Experimental DualShock 4 Edition (by OldKrab & TochaRude)
 ====================================================================================================
 
 EXPERIMENTAL RELEASE FOR SONY DUALSHOCK 4 (PS4) CONTROLLERS (USB, BLUETOOTH & WIRELESS ADAPTOR)

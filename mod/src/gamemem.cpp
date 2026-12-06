@@ -49,7 +49,7 @@ std::vector<uintptr_t> scan(const Pattern& pat) {
         if (n < m) continue;
         const int first = pat.bytes[0];
         for (size_t k = 0; k + m <= n; ++k) {
-            if (lo[k] != first) continue;
+            if (first >= 0 && lo[k] != uint8_t(first)) continue;
             size_t j = 1;
             for (; j < m; ++j)
                 if (pat.bytes[j] >= 0 && lo[k + j] != uint8_t(pat.bytes[j])) break;
