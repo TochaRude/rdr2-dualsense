@@ -16,6 +16,7 @@ enum Btn : uint32_t {
     CREATE = 1u << 8, OPTIONS = 1u << 9, L3 = 1u << 10, R3 = 1u << 11,
     PS = 1u << 12, TOUCHPAD = 1u << 13, MUTE = 1u << 14,
     DPAD_UP = 1u << 15, DPAD_RIGHT = 1u << 16, DPAD_DOWN = 1u << 17, DPAD_LEFT = 1u << 18,
+    FN_L = 1u << 19, FN_R = 1u << 20, PADDLE_L = 1u << 21, PADDLE_R = 1u << 22,
 };
 
 struct TouchPoint {
@@ -68,6 +69,7 @@ public:
     bool connected() const { return connected_.load(); }
     bool usb() const { return usb_.load(); }
     bool is_ds4() const { return ds4_.load(); }
+    bool is_edge() const { return edge_.load(); }
     float report_rate() const { return rate_.load(); }
     std::string name() const;
     // Bluetooth haptics: one report 0x32 with 64 bytes of audio (32 stereo frames, 3 kHz, 8 bit). Any thread.
@@ -76,6 +78,7 @@ public:
     static uint32_t bt_crc32(const uint8_t* data, size_t n);
     void encode_payload(const OutputState& o, uint8_t* p) { build_payload(o, p); }
     static bool parse_ds4_report(const uint8_t* buf, size_t n, bool usb, InputState& s);
+    static void parse_dualsense_report(const uint8_t* d, InputState& s);
     static void encode_ds4_payload(const OutputState& o, uint8_t* p10);
     static void encode_ds4_report(const OutputState& o, bool usb, uint8_t* rep, size_t len);
     static OutputState reset_output(bool include_rumble = true);
@@ -99,7 +102,7 @@ private:
 
     Handler handler_;
     std::thread thread_;
-    std::atomic<bool> running_{false}, connected_{false}, usb_{true}, ds4_{false}, force_write_{false};
+    std::atomic<bool> running_{false}, connected_{false}, usb_{true}, ds4_{false}, edge_{false}, force_write_{false};
     std::atomic<float> rate_{0};
     HANDLE dev_ = INVALID_HANDLE_VALUE;
     std::atomic<HANDLE> raw_dev_{INVALID_HANDLE_VALUE};

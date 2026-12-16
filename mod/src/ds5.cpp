@@ -175,7 +175,9 @@ bool DualSense::open() {
                                OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
         if (h == INVALID_HANDLE_VALUE) continue;
         const bool is_ds4_dev = (c.pid == kDualShock4V1 || c.pid == kDualShock4V2 || c.pid == kDualShock4Dongle);
+        const bool is_edge_dev = (c.pid == kDualSenseEdge);
         ds4_.store(is_ds4_dev, std::memory_order_release);
+        edge_.store(is_edge_dev, std::memory_order_release);
         usb_ = c.usb;
         in_len_ = c.in;
         out_len_ = c.out;
@@ -209,7 +211,7 @@ bool DualSense::open() {
                 name_ = std::string("DualShock 4 ") +
                         (c.pid == kDualShock4Dongle ? "Wireless Adaptor" : c.usb ? "USB" : "Bluetooth");
             } else {
-                name_ = std::string("DualSense ") + (c.usb ? "USB" : "Bluetooth");
+                name_ = std::string(is_edge_dev ? "DualSense Edge " : "DualSense ") + (c.usb ? "USB" : "Bluetooth");
             }
         }
         LOGI("controller: %s (in %zu, out %zu bytes%s)", name().c_str(), in_len_, out_len_,
@@ -256,6 +258,10 @@ static void parse(const uint8_t* d, InputState& s) {
     if (b2 & 1) m |= PS;
     if (b2 & 2) m |= TOUCHPAD;
     if (b2 & 4) m |= MUTE;
+    if (b2 & 0x10) m |= FN_L;
+    if (b2 & 0x20) m |= FN_R;
+    if (b2 & 0x40) m |= PADDLE_L;
+    if (b2 & 0x80) m |= PADDLE_R;
     s.buttons = m;
     for (int i = 0; i < 3; ++i) {
         s.gyro[i] = int16_t(d[15 + 2 * i] | (d[16 + 2 * i] << 8));
@@ -275,6 +281,10 @@ static void parse(const uint8_t* d, InputState& s) {
     s.battery = std::min(10, d[52] & 0x0F);
     s.battery_state = (d[52] >> 4) & 0x0F;
     s.headphones = (d[53] & 0x01) != 0;      // status[1] bit 0 (Linux hid-playstation: DS_STATUS1_HP_DETECT)
+}
+
+void DualSense::parse_dualsense_report(const uint8_t* d, InputState& s) {
+    if (d) parse(d, s);
 }
 
 bool DualSense::parse_ds4_report(const uint8_t* buf, size_t n, bool usb, InputState& s) {

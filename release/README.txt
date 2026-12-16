@@ -1,10 +1,10 @@
-DualSense for RDR2  v2.2.3  -  Community Edition (by OldKrab, continued by TochaRude)
+DualSense for RDR2  v2.2.4  -  Community Edition (by OldKrab, continued by TochaRude)
 =================================================================================
 
 Full PlayStation DualSense support for Red Dead Redemption 2 on PC (Steam, Rockstar Games Launcher,
 and Epic Games) — over USB or Bluetooth: adaptive triggers for all 94 weapons, 258 HD voice-coil
 haptic recipes, reactive lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim,
-native PlayStation icons, and a 64-option in-game menu in 9 languages.
+native PlayStation icons, and a 69-option in-game menu in 9 languages.
 
 
 REQUIREMENTS
@@ -144,6 +144,13 @@ Source code (MIT): https://github.com/TochaRude/rdr2-dualsense
 
 CHANGES
 -------
+2.2.4  - Added DualSense Edge remapping for the left/right back paddles and left/right Fn buttons
+         via [Edge] in DualSenseRDR2.ini and the in-game DualSense Settings menu (supports all
+         gamepad actions, macros, and KEY_... keyboard bindings; best used with the Edge's
+         default profile).
+       - Added selectable microphone input ([Mic] Device=DualSense | Default | <name>) for both
+         voice commands and horse-whistle detection, plus a DualSense / Windows Default toggle
+         in the in-game DualSense Settings menu (also works over Bluetooth with a PC/USB mic).
 2.2.3  - Fixed bow aiming and draw cancellation: the bow now requires aiming (L2) to draw and fire,
          and releasing L2 (even slowly) while drawing cleanly lets down the bowstring without
          firing an arrow or playing the bow_release speaker sound, recoil kick, or arrow nock.

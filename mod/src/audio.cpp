@@ -46,6 +46,27 @@ std::string narrow(const std::wstring& w) {
     return s;
 }
 
+std::wstring widen_utf8(const std::string& s) {
+    if (s.empty()) return {};
+    int need = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
+    if (need <= 0) return std::wstring(s.begin(), s.end());
+    std::wstring out(size_t(need), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), out.data(), need);
+    return out;
+}
+
+std::string trim_ascii(std::string s) {
+    size_t a = s.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) return {};
+    size_t b = s.find_last_not_of(" \t\r\n");
+    return s.substr(a, b - a + 1);
+}
+
+std::string lower_ascii(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
 bool contains_ci(const std::wstring& hay, const std::wstring& needle) {
     std::wstring a = hay, b = needle;
     for (auto& c : a) c = towlower(c);
@@ -121,6 +142,45 @@ IMMDevice* find_endpoint(EDataFlow flow, const std::wstring& match, const std::w
         d->Release();
     }
     return nullptr;
+}
+
+IMMDevice* find_capture_endpoint(const std::string& device) {
+    std::string trimmed = trim_ascii(device);
+    std::string lc = lower_ascii(trimmed);
+    if (lc.empty() || lc == "dualsense") return find_endpoint(eCapture, L"DualSense", L"");
+    if (lc == "default") {
+        ComPtr<IMMDeviceEnumerator> en;
+        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&en)))
+            return nullptr;
+        for (ERole role : {eConsole, eMultimedia}) {
+            IMMDevice* d = nullptr;
+            if (SUCCEEDED(en->GetDefaultAudioEndpoint(eCapture, role, &d)) && d) return d;
+        }
+        return nullptr;
+    }
+    return find_endpoint(eCapture, widen_utf8(trimmed), L"");
+}
+
+void log_capture_devices() {
+    ComPtr<IMMDeviceEnumerator> en;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&en)))
+        return;
+    ComPtr<IMMDeviceCollection> col;
+    if (FAILED(en->EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE, &col))) return;
+    UINT n = 0;
+    col->GetCount(&n);
+    std::string list;
+    for (UINT i = 0; i < n; ++i) {
+        IMMDevice* d = nullptr;
+        if (FAILED(col->Item(i, &d)) || !d) continue;
+        std::string nm = narrow(device_name(d));
+        d->Release();
+        if (!nm.empty()) {
+            if (!list.empty()) list += ", ";
+            list += "\"" + nm + "\"";
+        }
+    }
+    if (!list.empty()) LOGW("whistle: available microphones: %s", list.c_str());
 }
 
 bool is_float(const WAVEFORMATEX* f) {
@@ -249,7 +309,7 @@ void AudioEngine::restart() {
     }
     if (mic_started_) {
         mic_running_ = true;
-        mic_ = std::thread([this] { mic_thread(mic_sens_.load()); });
+        mic_ = std::thread([this, dev = mic_device_] { mic_thread(mic_sens_.load(), dev); });
     }
     LOGI("audio devices reopened");
 }
@@ -754,7 +814,7 @@ void AudioEngine::loopback_thread(std::string hint) {
     ga_running_ = false;
 }
 
-void AudioEngine::start_mic(float sens, std::function<void()> on_whistle) {
+void AudioEngine::start_mic(float sens, const std::string& device, std::function<void()> on_whistle) {
     std::lock_guard<std::mutex> l(restart_mu_);
     {
         std::lock_guard<std::mutex> ml(mu_);
@@ -763,10 +823,15 @@ void AudioEngine::start_mic(float sens, std::function<void()> on_whistle) {
     cooldown_s_ = std::max(0.3f, config().num("Mic", "Cooldown", 3.0f));
     mic_sens_ = sens;
     if (mic_.joinable() && !mic_running_.load()) mic_.join();
+    if (mic_.joinable() && device != mic_device_) {
+        mic_running_ = false;
+        mic_.join();
+    }
+    mic_device_ = device;
     if (mic_.joinable()) return;
     mic_started_ = true;
     mic_running_ = true;
-    mic_ = std::thread([this] { mic_thread(mic_sens_.load()); });
+    mic_ = std::thread([this, dev = mic_device_] { mic_thread(mic_sens_.load(), dev); });
 }
 
 void AudioEngine::stop_mic() {
@@ -778,13 +843,16 @@ void AudioEngine::stop_mic() {
 }
 
 // A whistle is a strong pure tone (500-4000 Hz) far above the rest of the spectrum, held ~0.15 s.
-void AudioEngine::mic_thread(float sens) {
+void AudioEngine::mic_thread(float sens, std::string device) {
     HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     {
-        IMMDevice* dev = find_endpoint(eCapture, L"DualSense", L"");
+        IMMDevice* dev = find_capture_endpoint(device);
         if (!dev) {
-            LOGW("whistle: DualSense microphone not found");
+            std::string label = trim_ascii(device);
+            LOGW("whistle: microphone \"%s\" not found", label.empty() ? "DualSense" : label.c_str());
+            log_capture_devices();
         } else {
+            std::string dev_label = narrow(device_name(dev));
             ComPtr<IAudioClient> client;
             ComPtr<IAudioCaptureClient> cap;
             WAVEFORMATEX* fmt = nullptr;
@@ -794,10 +862,10 @@ void AudioEngine::mic_thread(float sens) {
                         SUCCEEDED(client->GetService(__uuidof(IAudioCaptureClient), (void**)&cap));
             dev->Release();
             if (!good) {
-                LOGE("whistle: could not open the microphone");
+                LOGE("whistle: could not open microphone \"%s\"", dev_label.c_str());
                 if (fmt) CoTaskMemFree(fmt);
             } else {
-                LOGI("whistle detector on the controller mic (%d ch %lu Hz)", fmt->nChannels, fmt->nSamplesPerSec);
+                LOGI("whistle detector on \"%s\" (%d ch %lu Hz)", dev_label.c_str(), fmt->nChannels, fmt->nSamplesPerSec);
                 const int N = 1024;
                 const float sr = float(fmt->nSamplesPerSec);
                 std::vector<float> hann(N);

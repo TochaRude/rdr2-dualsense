@@ -554,9 +554,9 @@ int run_selftests(const fs::path& data) {
             if (id == "voice_confidence") voice_conf = &e;
             if (id == "mute_button") mute_btn = &e;
         }
-        CHECK(ok && ids.size() == 64 && steps && strength && gyro && trig && slip && spk_mech && spk_amb && spk_ui &&
+        CHECK(ok && ids.size() == 69 && steps && strength && gyro && trig && slip && spk_mech && spk_amb && spk_ui &&
                   landing && tod && gyro_sens && gyro_out && voice_conf && mute_btn,
-              "page rows: unique ids, all 64 settings present");
+              "page rows: unique ids, all 69 settings present");
         CHECK(SettingsMenu::page_max(*steps) == 100 && SettingsMenu::page_max(*strength) == 200, "levels: 0 .. max %");
         CHECK(SettingsMenu::page_value(*steps, cfg) == 35, "footsteps default 0.35 shows as exactly 35%");
         CHECK(SettingsMenu::page_ini(*steps, 37) == "0.37" && SettingsMenu::page_ini(*strength, 200) == "2" &&
@@ -2100,6 +2100,93 @@ int run_selftests(const fs::path& data) {
                 rr22.hold(30, 0.05);   // game reports ready again -> re-enables ready_usable_ and exits action
                 CHECK(rr22.frames.back().state == "ready",
                       "v2.2.2 re-enables ready_usable_ and exits action when game reports ready again");
+            }
+            {
+                // DualSense Edge HID parsing (d[9] bits 4..7: FN_L, FN_R, PADDLE_L, PADDLE_R)
+                uint8_t rep[64]{};
+                rep[0] = 128; rep[1] = 128; rep[2] = 128; rep[3] = 128;
+                rep[7] = 0x08;             // neutral hat
+                rep[9] = 0x10 | 0x20 | 0x40 | 0x80 | 0x02;  // FN_L + FN_R + PADDLE_L + PADDLE_R + TOUCHPAD
+                InputState es;
+                DualSense::parse_dualsense_report(rep, es);
+                CHECK(es.pressed(FN_L) && es.pressed(FN_R) && es.pressed(PADDLE_L) && es.pressed(PADDLE_R) &&
+                          es.pressed(TOUCHPAD) && !es.pressed(PS) && !es.pressed(MUTE),
+                      "DualSense Edge extra buttons (FnL/FnR/PaddleL/PaddleR) decoded from d[9]");
+            }
+            {
+                // DualSense Edge remapping (XInput button, timed macro, keyboard key press & release)
+                static std::vector<std::pair<uint16_t, bool>> edge_vk_events;
+                edge_vk_events.clear();
+                fs::path edge_ini = fs::temp_directory_path() / ("dsr2_edge_test_" + std::to_string(GetCurrentProcessId()) + ".ini");
+                {
+                    std::ofstream o(edge_ini);
+                    o << "[Edge]\nLeftPaddle=X\nRightPaddle=MAP\nLeftFn=KEY_F5\nRightFn=KEY_M:HOLD\n";
+                }
+                config().load(edge_ini.wstring());
+                std::error_code ec;
+                fs::remove(edge_ini, ec);
+                input().configure();
+                input().set_key_sender_for_test([](uint16_t vk, bool down) { edge_vk_events.push_back({vk, down}); });
+                InputState s;
+                s.buttons = PADDLE_L | FN_L;
+                input().publish(s, -1, true);
+                XINPUT_STATE xs{};
+                input().get_state(0, &xs);
+                bool has_x = (xs.Gamepad.wButtons & XINPUT_GAMEPAD_X) != 0;
+                bool has_f5_down = edge_vk_events.size() == 1 && edge_vk_events[0].first == VK_F5 && edge_vk_events[0].second;
+                s.buttons = PADDLE_R | FN_R;
+                input().publish(s, -1, true);
+                input().get_state(0, &xs);
+                bool has_start = (xs.Gamepad.wButtons & XINPUT_GAMEPAD_START) != 0;
+                bool released_f5 = false, pressed_m = false;
+                for (auto& ev : edge_vk_events) {
+                    if (ev.first == VK_F5 && !ev.second) released_f5 = true;
+                    if (ev.first == 'M' && ev.second) pressed_m = true;
+                }
+                input().set_key_sender_for_test(nullptr);
+                CHECK(has_x && has_f5_down && has_start && released_f5 && pressed_m,
+                      "DualSense Edge paddles and Fn buttons map to XInput buttons, macros, and keyboard keys");
+            }
+            {
+                // SettingsMenu entries + INI auto-sync for [Mic] Device and [Edge]
+                const MenuEntry *mic_dev = nullptr, *ep_l = nullptr, *ep_r = nullptr, *ef_l = nullptr, *ef_r = nullptr;
+                for (const auto& e : SettingsMenu::entries()) {
+                    if (std::string(e.id) == "mic_device") mic_dev = &e;
+                    if (std::string(e.id) == "edge_paddle_l") ep_l = &e;
+                    if (std::string(e.id) == "edge_paddle_r") ep_r = &e;
+                    if (std::string(e.id) == "edge_fn_l") ef_l = &e;
+                    if (std::string(e.id) == "edge_fn_r") ef_r = &e;
+                }
+                CHECK(mic_dev && ep_l && ep_r && ef_l && ef_r,
+                      "SettingsMenu exposes mic_device and all 4 DualSense Edge rows");
+                if (mic_dev && ep_l) {
+                    Config mcfg;
+                    CHECK(SettingsMenu::page_value(*mic_dev, mcfg) == 0 &&
+                              SettingsMenu::page_ini(*mic_dev, 1) == "default" &&
+                              SettingsMenu::page_ini(*ep_l, 0) == "OFF",
+                          "mic_device and edge rows round-trip through SettingsMenu");
+                    mcfg.set("Mic", "Device", "Blue Yeti");
+                    CHECK(SettingsMenu::page_value(*mic_dev, mcfg) == 0,
+                          "custom [Mic] Device name does not break SettingsMenu::page_value");
+                }
+                fs::path sync_ini = fs::temp_directory_path() / ("dsr2_edge_sync_" + std::to_string(GetCurrentProcessId()) + ".ini");
+                {
+                    std::ofstream o(sync_ini);
+                    o << "[General]\nDefaultsVersion=3\n[Mic]\nWhistleForHorse=1\n";
+                }
+                Config scfg;
+                scfg.load(sync_ini.wstring());
+                std::string disk;
+                {
+                    std::ifstream in(sync_ini);
+                    disk.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+                }
+                std::error_code ec;
+                fs::remove(sync_ini, ec);
+                CHECK(scfg.str("Mic", "Device", "") == "DualSense" &&
+                          disk.find("[Edge]") != std::string::npos &&
+                          disk.find("LeftPaddle=") != std::string::npos,
+                      "Config::load auto-syncs [Mic] Device and [Edge] keys into existing ini");
             }
         }
     }

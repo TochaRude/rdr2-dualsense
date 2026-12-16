@@ -39,8 +39,11 @@ public:
     // game-audio layer
     void start_game_audio(float gain, const std::string& device_hint);
     void set_game_audio_gain(float g) { game_audio_gain_ = g; }
-    // whistle detector on the controller mic
-    void start_mic(float sensitivity, std::function<void()> on_whistle);
+    // whistle detector on the selected microphone (default: DualSense)
+    void start_mic(float sensitivity, const std::string& device, std::function<void()> on_whistle);
+    void start_mic(float sensitivity, std::function<void()> on_whistle) {
+        start_mic(sensitivity, "DualSense", std::move(on_whistle));
+    }
     void stop_mic();
     void set_mic_listening(bool on) { mic_listening_ = on; }
     bool mic_listening() const { return mic_listening_.load(); }
@@ -73,7 +76,7 @@ private:
     void stop_locked();
     void render_thread();
     void loopback_thread(std::string hint);
-    void mic_thread(float sens);
+    void mic_thread(float sens, std::string device);
 
     struct Voice {
         Stereo buf;
@@ -125,7 +128,7 @@ private:
     // a recognition happened: the controller thread flashes the lightbar until this time
     std::atomic<double> ack_flash_until{0};
   private:
-    std::string ga_hint_;
+    std::string ga_hint_, mic_device_ = "DualSense";
     bool mic_started_ = false, ga_started_ = false;
     std::mutex restart_mu_;
 };

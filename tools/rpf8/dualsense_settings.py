@@ -172,6 +172,9 @@ ROWS = [
             ("160", "160 ms"), ("200", "200 ms"), ("250", "250 ms"), ("300", "300 ms")],
            "How late your TV or headphones play the sound. Auto knows Bluetooth headphones. Raise it if the voice in your hands comes first."),
     header("Microphone (Experimental)"),
+    choice("mic_device", "Mic", "Device", "Microphone Device", "dualsense",
+           [("dualsense", "DualSense"), ("default", "Windows Default")],
+           "Which microphone to use for whistle detection and voice commands. DualSense: controller mic (USB). Windows Default: your default recording device (custom device names also supported in DualSenseRDR2.ini)."),
     toggle("mic_whistle", "Mic", "WhistleForHorse", "Whistle for Your Horse", False,
            "Whistle into the controller's microphone to call your horse."),
     level("mic_sensitivity", "Mic", "Sensitivity", "Whistle Sensitivity", 1.0, 2.0,
@@ -214,6 +217,15 @@ ROWS = [
            "Action triggered when tapping the touchpad with two fingers."),
     choice("mute_button", "Touchpad", "MuteButton", "Mute Button", "MUTE", MUTE_CHOICES,
            "Action triggered when pressing the Mute button below the PS button (default: toggle mod microphone listening)."),
+    header("DualSense Edge"),
+    choice("edge_paddle_l", "Edge", "LeftPaddle", "Left Back Paddle", "OFF", TOUCHPAD_CHOICES,
+           "Action triggered by the DualSense Edge left back paddle (best used with the controller's default profile)."),
+    choice("edge_paddle_r", "Edge", "RightPaddle", "Right Back Paddle", "OFF", TOUCHPAD_CHOICES,
+           "Action triggered by the DualSense Edge right back paddle (best used with the controller's default profile)."),
+    choice("edge_fn_l", "Edge", "LeftFn", "Left Function Button (Fn)", "OFF", TOUCHPAD_CHOICES,
+           "Action triggered by the DualSense Edge left Fn button."),
+    choice("edge_fn_r", "Edge", "RightFn", "Right Function Button (Fn)", "OFF", TOUCHPAD_CHOICES,
+           "Action triggered by the DualSense Edge right Fn button."),
 ]
 
 # Rows that only matter while a toggle is On (the page follows the toggle live, no script needed):

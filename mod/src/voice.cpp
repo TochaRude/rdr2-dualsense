@@ -27,21 +27,45 @@ struct Com {
     explicit operator bool() const { return p != nullptr; }
 };
 
-int dualsense_wavein() {
+bool contains_ci_w(const wchar_t* hay, const std::wstring& needle) {
+    if (!hay || needle.empty()) return false;
+    std::wstring a(hay), b(needle);
+    for (auto& c : a) c = towlower(c);
+    for (auto& c : b) c = towlower(c);
+    return a.find(b) != std::wstring::npos;
+}
+
+int find_wavein(const std::wstring& match) {
     UINT n = waveInGetNumDevs();
     for (UINT i = 0; i < n; ++i) {
         WAVEINCAPSW caps{};
-        if (waveInGetDevCapsW(i, &caps, sizeof caps) == MMSYSERR_NOERROR && wcsstr(caps.szPname, L"DualSens")) return int(i);
+        if (waveInGetDevCapsW(i, &caps, sizeof caps) == MMSYSERR_NOERROR && contains_ci_w(caps.szPname, match)) return int(i);
     }
     return -1;
 }
 
-std::wstring widen(const std::string& s) { return std::wstring(s.begin(), s.end()); }
+std::wstring widen_utf8(const std::string& s) {
+    if (s.empty()) return {};
+    int need = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
+    if (need <= 0) return std::wstring(s.begin(), s.end());
+    std::wstring out(size_t(need), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), out.data(), need);
+    return out;
+}
+
+std::wstring widen(const std::string& s) { return widen_utf8(s); }
 
 std::string narrow(const wchar_t* w) {
     std::string s;
     for (; w && *w; ++w) s += char(*w < 128 ? *w : '?');
     return s;
+}
+
+std::string trim_ascii(std::string s) {
+    size_t a = s.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) return {};
+    size_t b = s.find_last_not_of(" \t\r\n");
+    return s.substr(a, b - a + 1);
 }
 
 std::string lower_ascii(std::string s) {
@@ -51,7 +75,7 @@ std::string lower_ascii(std::string s) {
 
 }  // namespace
 
-bool Voice::start(const std::vector<std::string>& phrases, float min_conf, Handler h) {
+bool Voice::start(const std::vector<std::string>& phrases, float min_conf, const std::string& device, Handler h) {
     std::lock_guard<std::mutex> l(mu_);
     running_ = false;
     if (thread_.joinable()) thread_.join();
@@ -59,9 +83,10 @@ bool Voice::start(const std::vector<std::string>& phrases, float min_conf, Handl
     phrases_.clear();
     for (const auto& p : phrases) phrases_.push_back(lower_ascii(p));
     min_conf_ = min_conf;
+    device_ = device;
     running_ = true;
     enabled_ = true;
-    thread_ = std::thread([this, p = phrases_, min_conf] { loop(p, min_conf); });
+    thread_ = std::thread([this, p = phrases_, min_conf, dev = device_] { loop(p, min_conf, dev); });
     return true;
 }
 
@@ -78,10 +103,10 @@ void Voice::restart() {
     running_ = false;
     if (thread_.joinable()) thread_.join();
     running_ = true;
-    thread_ = std::thread([this, p = phrases_, mc = min_conf_] { loop(p, mc); });
+    thread_ = std::thread([this, p = phrases_, mc = min_conf_, dev = device_] { loop(p, mc, dev); });
 }
 
-void Voice::loop(std::vector<std::string> phrases, float min_conf) {
+void Voice::loop(std::vector<std::string> phrases, float min_conf, std::string device) {
     HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     {
         Com<ISpRecognizer> rec;
@@ -91,7 +116,12 @@ void Voice::loop(std::vector<std::string> phrases, float min_conf) {
         Com<ISpObjectToken> engine;
         Com<ISpRecoContext> ctx;
         Com<ISpRecoGrammar> grammar;
-        int dev = dualsense_wavein();
+        const std::string dev_trimmed = trim_ascii(device);
+        const std::string dev_lc = lower_ascii(dev_trimmed);
+        const bool is_default = (dev_lc == "default");
+        const bool is_ds = (dev_lc.empty() || dev_lc == "dualsense");
+        const std::wstring want = is_ds ? L"DualSens" : widen_utf8(dev_trimmed);
+        int dev = is_default ? (waveInGetNumDevs() > 0 ? 0 : -1) : find_wavein(want);
         HRESULT hr = CoCreateInstance(kInprocRecognizer, nullptr, CLSCTX_ALL, __uuidof(ISpRecognizer), (void**)&rec);
         if (SUCCEEDED(hr)) hr = CoCreateInstance(kTokenCategory, nullptr, CLSCTX_ALL, __uuidof(ISpObjectTokenCategory), (void**)&cat);
         if (SUCCEEDED(hr)) hr = cat->SetId(L"HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Recognizers", FALSE);
@@ -102,32 +132,61 @@ void Voice::loop(std::vector<std::string> phrases, float min_conf) {
         } else {
             const char* step = "SetRecognizer";
             hr = rec->SetRecognizer(engine.p);
-            // the controller mic as Windows' speech system lists it (audio input tokens)
+            // the requested microphone as Windows' speech system lists it (audio input tokens)
             Com<ISpObjectTokenCategory> inputs;
             Com<IEnumSpObjectTokens> in_tokens;
             Com<ISpObjectToken> mic;
+            std::string mic_desc, avail_mics;
             if (SUCCEEDED(hr)) { step = "audio inputs"; hr = CoCreateInstance(kTokenCategory, nullptr, CLSCTX_ALL, __uuidof(ISpObjectTokenCategory), (void**)&inputs); }
             if (SUCCEEDED(hr)) hr = inputs->SetId(L"HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\AudioInput", FALSE);
+            wchar_t* def_id = nullptr;
+            if (SUCCEEDED(hr) && is_default) inputs->GetDefaultTokenId(&def_id);
             if (SUCCEEDED(hr)) hr = inputs->EnumTokens(nullptr, nullptr, &in_tokens);
             if (SUCCEEDED(hr)) {
                 ISpObjectToken* t = nullptr;
-                while (!mic && in_tokens->Next(1, &t, nullptr) == S_OK) {
+                while (in_tokens->Next(1, &t, nullptr) == S_OK) {
                     wchar_t* desc = nullptr;
-                    if (SUCCEEDED(t->GetStringValue(nullptr, &desc)) && desc && wcsstr(desc, L"DualSens")) {
+                    wchar_t* tid = nullptr;
+                    t->GetStringValue(nullptr, &desc);
+                    t->GetId(&tid);
+                    std::string dstr = narrow(desc);
+                    if (!dstr.empty()) {
+                        if (!avail_mics.empty()) avail_mics += ", ";
+                        avail_mics += "\"" + dstr + "\"";
+                    }
+                    bool match = false;
+                    if (!mic) {
+                        if (is_default)
+                            match = (def_id && tid && _wcsicmp(tid, def_id) == 0);
+                        else
+                            match = contains_ci_w(desc, want);
+                    }
+                    if (match) {
                         mic.p = t;
-                        LOGI("voice: microphone %s", narrow(desc).c_str());
+                        mic_desc = dstr;
+                        LOGI("voice: microphone \"%s\"", mic_desc.c_str());
                     } else {
                         t->Release();
                     }
                     if (desc) CoTaskMemFree(desc);
+                    if (tid) CoTaskMemFree(tid);
                 }
             }
+            if (def_id) CoTaskMemFree(def_id);
             if (SUCCEEDED(hr) && mic) { step = "SetInput(token)"; hr = rec->SetInput(mic.p, TRUE); }
             else if (SUCCEEDED(hr)) {
-                // fallback: the MM audio object on the DualSense wave-in device
+                // fallback: the MM audio object on the matching wave-in device
                 step = "SetInput(device)";
                 hr = CoCreateInstance(kMMAudioIn, nullptr, CLSCTX_ALL, __uuidof(ISpMMSysAudio), (void**)&audio);
-                if (SUCCEEDED(hr) && dev >= 0) hr = audio->SetDeviceId(UINT(dev));
+                if (SUCCEEDED(hr)) {
+                    if (is_default) {
+                        HRESULT shr = audio->SetDeviceId(WAVE_MAPPER);
+                        if (FAILED(shr) && dev >= 0) shr = audio->SetDeviceId(UINT(dev));
+                        hr = shr;
+                    } else if (dev >= 0) {
+                        hr = audio->SetDeviceId(UINT(dev));
+                    }
+                }
                 if (SUCCEEDED(hr)) hr = rec->SetInput(audio.p, TRUE);
             }
             if (SUCCEEDED(hr)) { step = "CreateRecoContext"; hr = rec->CreateRecoContext(&ctx); }
@@ -136,7 +195,9 @@ void Voice::loop(std::vector<std::string> phrases, float min_conf) {
             if (SUCCEEDED(hr)) { step = "CreateGrammar"; hr = ctx->CreateGrammar(1, &grammar); }
             HANDLE ev = SUCCEEDED(hr) ? ctx->GetNotifyEventHandle() : INVALID_HANDLE_VALUE;
             if (FAILED(hr) || (!mic && dev < 0) || !ev || ev == INVALID_HANDLE_VALUE) {
-                LOGW("voice: could not start the recognizer on the controller mic (%s: 0x%08lX, device %d)", step, hr, dev);
+                LOGW("voice: could not start the recognizer on \"%s\" (%s: 0x%08lX, device %d)",
+                     dev_trimmed.empty() ? "DualSense" : dev_trimmed.c_str(), step, hr, dev);
+                if (!avail_mics.empty()) LOGW("voice: available microphones: %s", avail_mics.c_str());
             } else {
                 // commands + decoys: anything else said tends to land on a decoy
                 std::vector<std::string> words = phrases;
@@ -155,7 +216,8 @@ void Voice::loop(std::vector<std::string> phrases, float min_conf) {
                 }
                 std::string list;
                 for (auto& p : phrases) list += (list.empty() ? "" : " / ") + p;
-                LOGI("voice: listening for \"%s\" on the controller mic", list.c_str());
+                LOGI("voice: listening for \"%s\" on \"%s\"", list.c_str(),
+                     !mic_desc.empty() ? mic_desc.c_str() : (is_default ? "default microphone" : "DualSense"));
                 double prev_end = -10;     // when the previous utterance (any word) ended
                 while (running_) {
                     DWORD wr = WaitForSingleObject(ev, 200);

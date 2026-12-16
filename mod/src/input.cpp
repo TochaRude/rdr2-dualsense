@@ -216,6 +216,10 @@ void Input::configure() {
     swipe_[3] = to_cfg(touch_action_from_name(c.str("Touchpad", "SwipeRight", "")));
     two_finger_ = to_cfg(touch_action_from_name(c.str("Touchpad", "TwoFingerTap", "")));
     mute_btn_ = mute_mic ? TouchActionCfg{} : to_cfg(touch_action_from_name(mute_raw));
+    edge_paddle_l_ = to_cfg(touch_action_from_name(c.str("Edge", "LeftPaddle", "")));
+    edge_paddle_r_ = to_cfg(touch_action_from_name(c.str("Edge", "RightPaddle", "")));
+    edge_fn_l_ = to_cfg(touch_action_from_name(c.str("Edge", "LeftFn", "")));
+    edge_fn_r_ = to_cfg(touch_action_from_name(c.str("Edge", "RightFn", "")));
     gyro_cfg_ = gc;
 }
 
@@ -351,6 +355,10 @@ void Input::publish(const InputState& s, int game_rt, bool connected) {
         std::lock_guard<std::mutex> l(mu_);
         const bool tp_down = (s.buttons & TOUCHPAD) != 0;
         const bool mute_down = (s.buttons & MUTE) != 0;
+        const bool paddle_l_down = (s.buttons & PADDLE_L) != 0;
+        const bool paddle_r_down = (s.buttons & PADDLE_R) != 0;
+        const bool fn_l_down = (s.buttons & FN_L) != 0;
+        const bool fn_r_down = (s.buttons & FN_R) != 0;
         std::vector<uint16_t> desired_vks;
         auto add_vk = [&](uint16_t vk) {
             if (vk && std::find(desired_vks.begin(), desired_vks.end(), vk) == desired_vks.end())
@@ -385,6 +393,10 @@ void Input::publish(const InputState& s, int game_rt, bool connected) {
         };
         apply_held_action(touch_click_, tp_down, prev_touchpad_btn_);
         apply_held_action(mute_btn_, mute_down, prev_mute_btn_);
+        apply_held_action(edge_paddle_l_, paddle_l_down, prev_edge_paddle_l_);
+        apply_held_action(edge_paddle_r_, paddle_r_down, prev_edge_paddle_r_);
+        apply_held_action(edge_fn_l_, fn_l_down, prev_edge_fn_l_);
+        apply_held_action(edge_fn_r_, fn_r_down, prev_edge_fn_r_);
         if (allow_keys) {
             for (auto it = key_injections_.begin(); it != key_injections_.end();) {
                 if (t < it->until) {
@@ -405,6 +417,10 @@ void Input::publish(const InputState& s, int game_rt, bool connected) {
         sender = key_sender_;
         prev_touchpad_btn_ = tp_down;
         prev_mute_btn_ = mute_down;
+        prev_edge_paddle_l_ = paddle_l_down;
+        prev_edge_paddle_r_ = paddle_r_down;
+        prev_edge_fn_l_ = fn_l_down;
+        prev_edge_fn_r_ = fn_r_down;
         for (auto it = injections_.begin(); it != injections_.end();) {
             if (t < it->until) { g.wButtons |= it->button; ++it; }
             else it = injections_.erase(it);

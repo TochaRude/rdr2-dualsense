@@ -191,7 +191,12 @@ StickRate=90
 StickDeadzone=0.2
 
 [Mic]
-; Whistle into the controller to call your horse. The mute button toggles listening.
+; Microphone used for whistle detection and voice commands:
+;   DualSense = controller's built-in microphone (USB)
+;   Default   = Windows default recording device (any USB/headset mic)
+;   <name>    = part of a Windows microphone name (e.g. Blue Yeti, HyperX)
+Device=DualSense
+; Whistle into the microphone to call your horse. The mute button toggles listening.
 WhistleForHorse=0
 ; Higher = reacts to quieter whistles
 Sensitivity=1.0
@@ -236,6 +241,14 @@ SwipeRight=
 TwoFingerTap=
 ; Mute button (below PS button): MUTE (default: toggle mod mic listening), OFF, or any action/key listed above
 MuteButton=MUTE
+
+[Edge]
+; DualSense Edge back paddles & Fn buttons. Uses the same actions and KEY_... bindings as [Touchpad].
+; Tip: keep the Edge on its default profile so the controller does not also fire its own hardware mapping.
+LeftPaddle=
+RightPaddle=
+LeftFn=
+RightFn=
 )INI";
 }
 

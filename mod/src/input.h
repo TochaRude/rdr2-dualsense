@@ -63,7 +63,9 @@ private:
         double hold_s = 0.15;
     };
     TouchActionCfg touch_click_{XINPUT_GAMEPAD_BACK, 0, 0.15}, swipe_[4]{}, two_finger_{}, mute_btn_{};
+    TouchActionCfg edge_paddle_l_{}, edge_paddle_r_{}, edge_fn_l_{}, edge_fn_r_{};
     bool touch_clicked_ = false, prev_touchpad_btn_ = false, prev_mute_btn_ = false;
+    bool prev_edge_paddle_l_ = false, prev_edge_paddle_r_ = false, prev_edge_fn_l_ = false, prev_edge_fn_r_ = false;
     std::atomic<bool> mute_is_mic_{true};
     // cached gyro config (updated in configure() so track_gyro() never locks Config at 250 Hz)
     struct GyroCfg {

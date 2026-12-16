@@ -503,7 +503,10 @@ def verify(orig, built_path, replaced, added):
         if a.v2 != b.v2:
             moved += 1
             assert (a.v2 & ~(0x7FFFFFFF << 28)) == (b.v2 & ~(0x7FFFFFFF << 28)), "only the offset may change"
-        assert new.read_entry(b) == orig.read_entry(a), "entry 0x%08X differs" % a.hash
+        if b.key_id == 0xFF or os.path.exists(rpf8.KEYS_PATH):
+            assert new.read_entry(b) == orig.read_entry(a), "entry 0x%08X differs" % a.hash
+        else:
+            assert new.read(b.offset, b.disk_size) == orig.read(a.offset, a.disk_size), "entry 0x%08X differs" % a.hash
     for path, data in added.items():
         h, eid = rpf8.path_hash(path)
         b = rpf8.lookup_hash(new, h)
@@ -515,9 +518,30 @@ def verify(orig, built_path, replaced, added):
 
 def main(argv):
     oodle = "--oodle" in argv
-    argv = [a for a in argv if a != "--oodle"]
+    update_scene = "--update-scene" in argv
+    argv = [a for a in argv if a not in ("--oodle", "--update-scene")]
     base = argv[0] if argv else os.path.join(REPO, "third_party", "downloads", "rdr2_ui", "xml")
     out = argv[1] if len(argv) > 1 else os.path.join(REPO, "mod", "lml", "DualSenseRDR2")
+
+    if update_scene:
+        scene = scene_xml()
+        scene_rbf = to_rbf(scene)
+        write(os.path.join(out, "xml", SCENE_OUT), scene)
+        write(os.path.join(out, SCENE_OUT), scene_rbf)
+        print("scene %s: XML %d, RBF %d bytes" % (SCENE_OUT, len(scene), len(scene_rbf)))
+        rpf8.NAMES.load()
+        rpf8.NAMES.add(SCENE_NAME)
+        rpf_out = os.path.join(out, "replace", "update_4", "x64", "data", "ui", "startup_data.rpf")
+        sub = rpf8.RPF8(rpf_out)
+        sh, _ = rpf8.path_hash(SCENE_ARC)
+        sidx = next(i for i, e in enumerate(sub.entries) if e.hash == sh)
+        wrap = (lambda d: (d, "oodle")) if oodle else (lambda d: d)
+        built = rpf8.rebuild_archive(sub, {sidx: wrap(scene_rbf)})
+        write(rpf_out, built)
+        new, moved = verify(sub, rpf_out, {sh: scene_rbf}, {})
+        print("archive %s: %d entries, %d -> %d bytes, %d entries moved; updated %s (0x%08X, TOC index %d)%s; verified OK"
+              % (rpf_out, new.count, sub.length, len(built), moved, SCENE_ARC, sh, sidx, " [oodle]" if oodle else ""))
+        return
 
     with open(os.path.join(base, FLOW_REL), encoding="utf-8") as fh:
         flow_orig = fh.read()

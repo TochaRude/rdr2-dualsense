@@ -160,9 +160,10 @@ bool Core::init(bool in_game, const std::string& test_weapon) {
 // them on / off or changing the phrases works without restarting the game.
 void Core::apply_mic() {
     Config& c = config();
+    std::string mic_dev = c.str("Mic", "Device", "DualSense");
     whistle_on_ = c.flag("Mic", "WhistleForHorse", false);
     if (whistle_on_)
-        audio_.start_mic(c.num("Mic", "Sensitivity", 1.0f), [this] { whistle_at_ = now_s(); });   // acted on in on_input
+        audio_.start_mic(c.num("Mic", "Sensitivity", 1.0f), mic_dev, [this] { whistle_at_ = now_s(); });   // acted on in on_input
     else
         audio_.stop_mic();
     // each command may list several spellings/words, comma separated: chao = ciao / chow
@@ -188,7 +189,7 @@ void Core::apply_mic() {
     phrases.insert(phrases.end(), stop.begin(), stop.end());
     phrases.insert(phrases.end(), spur.begin(), spur.end());
     float min_conf = c.num("Voice", "MinConfidence", 0.7f);
-    std::string key = on ? std::to_string(min_conf) : "off";
+    std::string key = on ? (std::to_string(min_conf) + "|" + mic_dev) : "off";
     for (auto& p : phrases) key += "|" + p;
     if (key == voice_key_) return;                  // nothing changed: leave the recognizer running
     voice_key_ = key;
@@ -198,7 +199,7 @@ void Core::apply_mic() {
         LOGI("voice commands off");
         return;
     }
-    voice_.start(phrases, min_conf, [this](const std::string& said, float conf) {
+    voice_.start(phrases, min_conf, mic_dev, [this](const std::string& said, float conf) {
         last_command_t_ = now_s();
         LOGI("voice: \"%s\" (confidence %.2f)", said.c_str(), conf);
         auto in = [&](const std::vector<std::string>& v) { return std::find(v.begin(), v.end(), said) != v.end(); };

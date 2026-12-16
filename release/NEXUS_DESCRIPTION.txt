@@ -2,10 +2,10 @@
 
 NAME:     DualSense for RDR2 - Reworked
 URL:      https://www.nexusmods.com/reddeadredemption2/mods/11933
-VERSION:  2.2.3
+VERSION:  2.2.4
 CATEGORY: Gameplay
 SUMMARY (short):
-Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 94 weapons, 258 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad gestures, gyro aim, PlayStation icons, and a 63-option in-game menu in 9 languages.
+Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over USB or Bluetooth: adaptive triggers for all 94 weapons, 258 HD haptic recipes, dynamic lightbar & player LEDs, USB speaker audio, touchpad & DualSense Edge remapping, gyro aim, PlayStation icons, and a 69-option in-game menu in 9 languages.
 
 --- DESCRIPTION ---
 
@@ -13,24 +13,24 @@ Full PlayStation DualSense (and experimental DualShock 4) support for RDR2 over 
 
 [b]Complete PlayStation DualSense (PS5) & Experimental DualShock 4 (PS4) support for Red Dead Redemption 2 on PC — over USB or Bluetooth.[/b]
 Originally created by [b]OldKrab[/b] ([url=https://www.nexusmods.com/reddeadredemption2/mods/11444]original Nexus Mods page[/url]) and continued independently with OldKrab's blessing by [b]TochaRude[/b].
-Works natively on [b]Steam, Rockstar Games Launcher, and Epic Games[/b] — adjust all [b]63 settings[/b] live in [b]Pause > Settings > Controls > Controller > DualSense[/b].[/center]
+Works natively on [b]Steam, Rockstar Games Launcher, and Epic Games[/b] — adjust all [b]69 settings[/b] live in [b]Pause > Settings > Controls > Controller > DualSense[/b].[/center]
 
 [line]
 
 [size=4][color=#e0a856][b]Which File Should I Download?[/b][/color][/size]
 [list]
-[*][b]Main File — DualSenseRDR2 (PS5):[/b] For Sony [b]DualSense[/b] and [b]DualSense Edge[/b] controllers (USB & Bluetooth). Full Adaptive Triggers, HD voice-coil haptics, Lightbar, Player LEDs, Speaker, Mic, Gyro, and Touchpad.[/*]
-[*][b]Optional File — Experimental DualShock 4 (PS4):[/b] Only if you use a [b]DualShock 4[/b] (v1, v2, or Sony Wireless Adaptor). Supports Lightbar, Touchpad gestures, Gyro Aim, 63-option menu, PS icons, and 259 haptic recipes mapped to DS4's rumble motors.[/*]
+[*][b]Main File — DualSenseRDR2 (PS5):[/b] For Sony [b]DualSense[/b] and [b]DualSense Edge[/b] controllers (USB & Bluetooth). Full Adaptive Triggers, HD voice-coil haptics, Lightbar, Player LEDs, Speaker, Mic, Gyro, Touchpad, and Edge back paddles / Fn remapping.[/*]
+[*][b]Optional File — Experimental DualShock 4 (PS4):[/b] Only if you use a [b]DualShock 4[/b] (v1, v2, or Sony Wireless Adaptor). Supports Lightbar, Touchpad gestures, Gyro Aim, 69-option menu, PS icons, and 258 haptic recipes mapped to DS4's rumble motors.[/*]
 [/list]
 
 [size=4][color=#e0a856][b]Key Features[/b][/color][/size]
 [list]
-[*][b]Adaptive Triggers (93 Weapons):[/b] Unique take-up, wall, break, and recoil per gun, single-action/lever/bolt/pump cycling, dirty-gun slips, dry-fire clicks, bow draw, lasso, fishing tension, quick-draw, and Trigger Strength (0–200%).[/*]
-[*][b]HD Voice-Coil Haptics (259 Recipes, USB & BT):[/b] Distinct footsteps & hoofbeats across 9 ground classes + 13 sub-textures, swimming, boats, wagons, trains, live-audio gunshots, fighting, wild horse taming, weather, camp chores, and optional stereo game-audio haptics.[/*]
-[*][b]Reactive Lightbar, Player LEDs & USB Speaker:[/b] Muzzle, Dead Eye, Eagle Eye, flames/fuses, wanted sweep, custom idle colours ([b]#RRGGBB[/b] & menu presets), anti-pink Time-of-Day curve, LED dimming/mute-LED control, clean menu & exit shutoff, and genuine RDR2 USB speaker sounds.[/*]
-[*][b]6 Touchpad Gestures & Native PS Icons:[/b] Map [i]Click, Swipes, Two-Finger Tap[/i] to [b]Calm/Pat Horse (L3)[/b], [b]Eagle Eye[/b], [b]Map[/b], [b]Satchel[/b], [b]Journal[/b], [b]Cinematic Camera[/b], [b]Whistle[/b], etc., plus Rockstar's PlayStation prompts.[/*]
-[*][b]Experimental Bonus Features (Off by Default):[/b] Spatial Dialogue Haptics, drift-free Gyro Aiming, and DualSense Mic Horse Whistle / Voice Commands (USB).[/*]
-[*][b]Plug-and-Play Stability:[/b] Reconnect mid-game over USB/BT, auto-translated into [b]8 languages[/b], safe save/load with ScriptHookRDR2 V2, and built for Story Mode ([i]remove before Red Dead Online[/i]).[/*]
+[*][b]Adaptive Triggers (94 Weapons):[/b] Unique take-up, wall, break, and recoil per gun, single-action/lever/bolt/pump cycling, dirty-gun slips, dry-fire clicks, bow draw & cancel, lasso, fishing tension, quick-draw, and Trigger Strength (0–200%).[/*]
+[*][b]HD Voice-Coil Haptics (258 Recipes, USB & BT):[/b] Distinct footsteps & hoofbeats across 9 ground classes + 13 sub-textures, swimming, boats, wagons, trains, live-audio gunshots, fighting, wild horse taming, weather, camp chores, and optional stereo game-audio haptics.[/*]
+[*][b]Reactive Lightbar, Player LEDs & USB Speaker:[/b] Muzzle, Dead Eye, Eagle Eye, flames/fuses, wanted sweep, custom idle colours ([b]#RRGGBB[/b] & menu presets), anti-pink Time-of-Day curve, LED dimming/mute-LED control, clean menu & exit shutoff, and 3-way USB speaker control (Off / Ambient & UI / All).[/*]
+[*][b]Touchpad, Mute Button & DualSense Edge Remapping:[/b] Map [i]Touchpad Click, Swipes, Two-Finger Tap, Mute Button[/i], plus [b]DualSense Edge Left/Right Back Paddles & Fn Buttons[/b] to gamepad actions, macros ([b]Calm/Pat Horse[/b], [b]Eagle Eye[/b], [b]Map[/b], [b]Satchel[/b], [b]Journal[/b], [b]Cinematic Camera[/b], [b]Whistle[/b]), or [b]keyboard keys[/b] (for triggering keyboard-bound mods), plus native PlayStation prompts.[/*]
+[*][b]Experimental Bonus Features (Off by Default):[/b] Spatial Dialogue Haptics, drift-free Gyro Aiming, and Horse Whistle / Voice Commands using either the DualSense mic (USB), your Windows default mic, or any custom USB/headset microphone.[/*]
+[*][b]Plug-and-Play Stability:[/b] Reconnect mid-game over USB/BT, auto-translated into [b]9 languages[/b] (EN/DE/FR/ES/IT/PT/PL/RU/ZH-TW), safe save/load with ScriptHookRDR2 V2, and built for Story Mode ([i]remove before Red Dead Online[/i]).[/*]
 [/list]
 
 [line]
@@ -40,9 +40,10 @@ Works natively on [b]Steam, Rockstar Games Launcher, and Epic Games[/b] — adju
 [*][b]Install [url=https://www.nexusmods.com/reddeadredemption2/mods/1472]ScriptHookRDR2 V2[/url] + Mod Loader:[/b] Put [b]ScriptHookRDR2.dll[/b] and [b]dinput8.dll[/b] next to [b]RDR2.exe[/b] ([i]ScriptHookRDR2 V2 does not include dinput8.dll on its own, you need to download the "Mod Loader" on the same Nexus Page[/i]).
 [color=#e05555][b]IMPORTANT: Never put BOTH dinput8.dll and version.dll in your RDR2 folder — use only ONE.[/b][/color][/*]
 [*][b]Install [url=https://www.rdr2mods.com/downloads/rdr2/tools/76-lennys-mod-loader-rdr/]Lenny's Mod Loader (LML)[/url]:[/b] Copy all files from LML's [b]ModLoader[/b] folder ([b]vfs.asi[/b], [b]lml.ini[/b], [b]ModManager.Core.dll[/b], [b]ModManager.Native.dll[/b]) next to [b]RDR2.exe[/b] (needed for the in-game menu & PS icons; everything else works via [b]DualSenseRDR2.ini[/b] even without LML).[/*]
-[*][b]Extract this Mod next to RDR2.exe[/b] (updating overwrites old files cleanly while preserving [b]DualSenseRDR2.ini[/b]):
+[*][b]Extract this Mod next to RDR2.exe[/b] (updating overwrites old files cleanly while preserving your [b]DualSenseRDR2.ini[/b] changes):
 [code]RDR2\
   DualSenseRDR2.asi
+  DualSenseRDR2.ini
   DualSenseRDR2\   (DualSenseCore.dll, weapons.json, haptics.json, translations.json, etc.)
   lml\             (merges into lml\DualSenseRDR2 and lml\replace\...)[/code][/*]
 [*][b]Launcher & Remapper Setup:[/b] Close [b]DS4Windows / DSX[/b] (and make sure [b]HidHide[/b] is not hiding the controller from [b]RDR2.exe[/b]), [b]Disable Steam Input[/b] ([i]Steam > RDR2 > Properties > Controller > Disable Steam Input[/i]), and remove any other DualSense or [b]startup_data.rpf[/b] PS icon mods.[/*]
@@ -71,15 +72,17 @@ Works natively on [b]Steam, Rockstar Games Launcher, and Epic Games[/b] — adju
 [list]
 [*][b]Check your RDR2 folder after launching:[/b] If neither [b]DualSenseRDR2.log[/b] nor [b]vfs.log[/b] is created, your Mod Loader ([b]dinput8.dll[/b]) is missing or files were extracted into a subfolder.[/*]
 [*][b]DualSenseRDR2.log exists, but still Xbox icons / no menu:[/b] Verify [b]vfs.asi[/b], [b]lml.ini[/b], [b]ModManager.Core.dll[/b], and [b]ModManager.Native.dll[/b] are next to [b]RDR2.exe[/b], and open [b]ModManager.UI.exe[/b] once to ensure [b]DualSenseRDR2[/b] is enabled in [b]lml\mods.xml[/b].[/*]
-[*][b]Menu settings reset or DualSenseRDR2.ini won't save:[/b] Make sure you do NOT have both [b]dinput8.dll[/b] and [b]version.dll[/b] installed. If RDR2 is inside [i]Program Files[/i], try running RDR2 as Administrator ([i]DualSenseRDR2.ini[/i] is created in your main RDR2 folder after the first launch).[/*]
+[*][b]Menu settings reset or DualSenseRDR2.ini won't save:[/b] Make sure you do NOT have both [b]dinput8.dll[/b] and [b]version.dll[/b] installed. If RDR2 is inside [i]Program Files[/i], try running RDR2 as Administrator.[/*]
 [/list]
 
 [b]4. Other Common Questions[/b]
 [list]
+[*][b]DualSense Edge Back Paddles:[/b] Keep the Edge on its default profile so the controller does not also send its own hardware mapping alongside the mod's remapped action.[/*]
+[*][b]External USB / Headset Mic for Voice Commands:[/b] Set [b]Microphone Device[/b] to [b]Windows Default[/b] in the in-game menu, or set [b][Mic] Device=<part of mic name>[/b] in [b]DualSenseRDR2.ini[/b].[/*]
 [*][b]Epic Games / Rockstar Launcher:[/b] Works directly without Steam — just install ScriptHookRDR2 V2 + Mod Loader + LML + this mod.[/*]
 [*][b]Weapon Sound Mods (e.g., R.W.A.O.):[/b] Fully compatible. The mod reads live game audio banks and keeps working smoothly with sound overhauls.[/*]
 [*][b]Coloured PlayStation Icons?[/b] The banner artwork is illustrative; the mod uses Rockstar's native PlayStation button prompts built into RDR2.[/*]
-[*][b]Need Help?[/b] Open [b]DualSenseRDR2.ini[/b] (generated after first launch), set [b]Debug=1[/b], test in-game, and share [b]DualSenseRDR2.log[/b] (via Pastebin or a bug report) on the Posts/Bugs tab.[/*]
+[*][b]Need Help?[/b] Open [b]DualSenseRDR2.ini[/b], set [b]Debug=1[/b], test in-game, and share [b]DualSenseRDR2.log[/b] (via Pastebin or a bug report) on the Posts/Bugs tab.[/*]
 [/list]
 [/spoiler]
 
@@ -90,46 +93,47 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*][b]Main File — DualSense (PS5):[/b] Full PS5 hardware support (USB & Bluetooth).[/*]
 [*][b]Optional File — Experimental DualShock 4 (PS4):[/b] Supports DS4 v1, v2, and the Sony DS4 USB Wireless Adaptor (USB & BT).[/*]
 [/list]
-[b]Works in BOTH editions:[/b] Plug-and-play HID-to-XInput, full reactive/customizable Lightbar (with auto menu/exit shutoff), all 6 Touchpad gestures, experimental Gyro Aiming, 63-option pause menu (8 languages), and PlayStation prompts.
+[b]Works in BOTH editions:[/b] Plug-and-play HID-to-XInput, full reactive/customizable Lightbar (with auto menu/exit shutoff), all Touchpad gestures & keyboard bindings, experimental Gyro Aiming, 69-option pause menu (9 languages), and PlayStation prompts.
 
 [b]DualSense-only hardware features (unavailable/emulated on DS4):[/b]
 [list]
 [*][b]Triggers:[/b] DualSense provides per-weapon Adaptive Triggers; DS4 passes R2/L2 through as raw analog triggers.[/*]
 [*][b]Haptics vs. Rumble:[/b] DualSense uses HD voice-coil haptics (plus dialogue/game-audio layers); DS4 translates the mod's haptic recipes onto DS4's dual rumble motors.[/*]
-[*][b]Extra Hardware:[/b] 5 Player LEDs, Mute LED, USB Controller Speaker, and Microphone features exist on DualSense only.[/*]
+[*][b]Extra Hardware:[/b] 5 Player LEDs, Mute LED, USB Controller Speaker, DualSense Edge back paddles/Fn buttons, and built-in controller mic exist on DualSense only (external Windows mics work via [b][Mic] Device[/b]).[/*]
 [/list]
 [/spoiler]
 
-[color=#e0a856][b]Full Feature Details (v2.2.3)[/b][/color]
+[color=#e0a856][b]Full Feature Details (v2.2.4)[/b][/color]
 [spoiler]
-[b]Adaptive Triggers (93 Weapons & Gameplay)[/b]
+[b]Adaptive Triggers (94 Weapons & Gameplay)[/b]
 [list]
-[*][b]Per-Weapon Profiles:[/b] Unique take-up, wall, break, recoil, and automatic break alignment across all 93 Story & DLC/Online weapons, plus dry-fire clicks and ammo/condition/fatigue scaling.[/*]
+[*][b]Per-Weapon Profiles:[/b] Unique take-up, wall, break, recoil, and automatic break alignment across all 94 Story & DLC/Online weapons, plus dry-fire clicks and ammo/condition/fatigue scaling.[/*]
 [*][b]Manual Cycling & Handling:[/b] Single-action revolvers, levers, bolts, and pumps cock/cycle with a full R2 stroke and mid-stroke click when aiming one gun (hip-fire fanning and dual-wield cycle smoothly).[/*]
-[*][b]Gameplay Triggers:[/b] Optional L2 aim tension, Quick-Draw half-pull wall, Dead Eye target ticks & volley kicks, progressive Bow draw & creaks, dual-trigger Lasso struggle, Fishing cast load & line tension, Melee impacts, Weapon Wheel clicks, and unarmed horse-gait pulse.[/*]
+[*][b]Gameplay Triggers:[/b] Optional L2 aim tension, Quick-Draw half-pull wall, Dead Eye target ticks & volley kicks, progressive Bow draw & clean L2 release cancel, dual-trigger Lasso struggle, Fishing cast load & line tension, Melee impacts, Camera shutter detent, Weapon Wheel clicks, and unarmed horse-gait pulse.[/*]
 [/list]
 
-[b]HD Voice-Coil Haptics (259 Recipes, USB & Bluetooth)[/b]
+[b]HD Voice-Coil Haptics (258 Recipes, USB & Bluetooth)[/b]
 [list]
-[*][b]World & Movement:[/b] 9 ground classes + 11 distinct sub-textures (deep mud, hard clay, dry leaves, pine needles, dry/short grass, fine/mixed gravel, dirt tracks, dirt/grass, hollow & solid wood), velocity-scaled player/horse landings, split climbing vs. vaulting, wading, swimming, boat oars/waves & boarding, wagon braking, and train rail clacks & boarding.[/*]
-[*][b]Gameplay & Horse Interactions:[/b] Wild horse taming struggles/completion/buck-off, hitching & unhitching, horse reviving, fistfight grapple struggles, hogtying struggles & knot completion, opening/closing drawers & chests, tracking & studying animals, and burning-alive flame pulses.[/*]
+[*][b]World & Movement:[/b] 9 ground classes + 13 distinct sub-textures (deep mud, hard clay, dry leaves, pine needles, dry/short grass, fine/mixed gravel, dirt tracks, dirt/grass, hollow & solid wood, ice, cobblestone), velocity-scaled player/horse landings, split climbing vs. vaulting, wading, swimming, boat oars/waves & boarding, wagon braking, and train rail clacks & boarding.[/*]
+[*][b]Gameplay & Horse Interactions:[/b] Wild horse taming struggles/completion/buck-off, hitching & unhitching, horse reviving, fistfight grapple struggles, hogtying struggles & knot completion, opening/closing drawers & chests, tracking & studying animals, binoculars zoom, and burning-alive flame pulses.[/*]
 [*][b]Combat & Atmosphere:[/b] Gunshots shaped from live game audio, weapon-aware close-range damage vs. melee, distinct environmental damage (fire, drowning, poison, neutral impact), consecutive explosions, fight-focus ducking, rain/hail/wind/thunder, freezing shivers, stamina-reserve exhaustion, camp chores (gun cleaning, brushing, skinning, herbs, cooking, table games), cutscenes, and optional stereo game-audio haptics.[/*]
 [/list]
 
-[b]Lightbar, Player LEDs, Speaker, Touchpad & Menu[/b]
+[b]Lightbar, Player LEDs, Speaker, Touchpad, Edge & Menu[/b]
 [list]
 [*][b]Lightbar & LEDs:[/b] Reactive flashes (muzzle, flames, Dead Eye, Eagle Eye, fuses, lanterns, wanted, low HP, honor, low battery), refined anti-pink Time-of-Day curve, Idle Colour selector (presets & custom [b]#RRGGBB[/b] / [b]R,G,B[/b] in INI), linked Player LED brightness (Auto/Ammo/Health/Wanted/Off), and [b]MuteLed=auto|on|off[/b] (true shutoff in menus/exit without needing a watchdog).[/*]
-[*][b]Speaker, Touchpad & Experimental Extras:[/b] Genuine RDR2 USB speaker cues (true 100% hardware mute when off), 6 Touchpad shortcuts with click-swipe protection, 63 auto-hiding menu options in 8 languages (EN/DE/FR/ES/IT/PT/PL/RU), Spatial Dialogue Haptics (auto BT audio sync), Gyro Aiming, and Mic Horse Whistle / Voice Commands ([i]"chao"[/i], [i]"easy"[/i] — offline Windows EN-US speech pack optional for voice commands only).[/*]
+[*][b]Speaker, Touchpad, Edge & Experimental Extras:[/b] 3-way USB speaker mode (Off / Ambient & UI / All, true 100% hardware mute when off), 6 Touchpad shortcuts + programmable Mute button + DualSense Edge Left/Right Back Paddles & Fn buttons (with gamepad actions, macros, and keyboard key bindings), 69 auto-hiding menu options in 9 languages (EN/DE/FR/ES/IT/PT/PL/RU/ZH-TW), Spatial Dialogue Haptics (auto BT audio sync), Gyro Aiming, and Mic Horse Whistle / Voice Commands ([i]"chao"[/i], [i]"easy"[/i] — selectable DualSense, Windows Default, or custom USB mic; offline Windows EN-US speech pack optional for voice commands only).[/*]
 [/list]
 [/spoiler]
 
 [color=#e0a856][b]What's New Compared to OldKrab's v1.3.0[/b][/color]
 [spoiler]
 [list]
-[*]Pause menu expanded from 27 to [b]63 options[/b] across [b]8 languages[/b], plus global [b]Trigger Strength[/b] (0–200%) and [b]6 Touchpad gestures[/b] (Calm/Pat Horse, Eagle Eye, Map, Satchel, Journal, Cinematic Camera, Long Whistle, etc.).[/*]
-[*]Added Bow draw/creaks, Lasso struggle, Fishing tension, Melee triggers, Quick-Draw tension, manual lever/bolt/pump cycling with dirty-gun slips, and full [b]93-weapon[/b] coverage.[/*]
+[*]Pause menu expanded from 27 to [b]69 options[/b] across [b]9 languages[/b], plus global [b]Trigger Strength[/b] (0–200%), [b]6 Touchpad gestures[/b], programmable [b]Mute button[/b], [b]DualSense Edge[/b] back paddles & Fn remapping, and [b]keyboard key bindings[/b].[/*]
+[*]Added Bow draw/creaks & clean draw cancel, Lasso struggle, Fishing tension, Melee triggers, Camera shutter detent, Quick-Draw tension, manual lever/bolt/pump cycling with dirty-gun slips, and full [b]94-weapon[/b] coverage.[/*]
 [*]Expanded haptics to [b]258 recipes[/b]: Eagle Eye, lit fuses, burning alive, progressive gun cleaning, wild horse taming/hitching/reviving/braking/leading, fistfight grappling, hogtying, opening chests/drawers, tracking & studying animals, binoculars zoom, boat/steamboat/train/wagon dynamics, ladders, slope sliding, door kicks, velocity landings, consecutive explosions, and 13 terrain sub-textures.[/*]
-[*]Added Player LED modes & brightness scaling, Idle Lightbar Colour presets/#RRGGBB, anti-pink Time-of-Day, true LED/Mute-LED shutoff in menus & on exit, Windows USB audio mute diagnostics, and genuine USB speaker sounds.[/*]
+[*]Added selectable microphone input (DualSense, Windows Default, or custom USB/headset mic) for voice commands and horse-whistle detection.[/*]
+[*]Added Player LED modes & brightness scaling, Idle Lightbar Colour presets/#RRGGBB, anti-pink Time-of-Day, true LED/Mute-LED shutoff in menus & on exit, Windows USB audio mute diagnostics, and 3-way USB speaker control.[/*]
 [*]Fixed ScriptHookRDR2 V2 save/load crashes, USB haptics menu-lock, gyro drift, lasso audio overlap, menu confirm glitches, and added an optional [b]DualShock 4 Experimental[/b] edition.[/*]
 [/list]
 [/spoiler]
@@ -143,6 +147,10 @@ Available in two separate downloads ([i]close DS4Windows/DSX and disable Steam I
 [*]Bluetooth haptics format thanks to [url=https://apps.sdore.me/SAxense]SAxense[/url][/*]
 [*]Russian localization review by [url=https://forums.nexusmods.com/profile/45917332-anothercoreas/]Anothercoreas[/url][/*]
 [/list]
+
+--- CHANGELOG 2.2.4 (for Nexus file changelog box, concise) ---
+- Added DualSense Edge remapping for Left/Right Back Paddles and Left/Right Fn buttons ([Edge] in DualSenseRDR2.ini and in-game DualSense Settings menu, supporting all gamepad actions, macros, and KEY_... keyboard bindings)
+- Added selectable microphone device ([Mic] Device=DualSense | Default | <name>) for voice commands and horse-whistle detection, plus a DualSense / Windows Default selector in the in-game menu
 
 --- CHANGELOG 2.2.3 (for Nexus file changelog box, concise) ---
 - Fixed bow aiming and draw cancellation: the bow now requires aiming (L2) to draw/fire, and releasing L2 (even slowly) while drawing cleanly lets down the bowstring without firing an arrow or playing the bow release speaker sound, recoil kick, or arrow nock

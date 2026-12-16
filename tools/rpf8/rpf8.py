@@ -38,7 +38,7 @@ NAME_FILES = [
     os.path.join(DL, "names.extra.txt"),
 ]
 NAMES_CACHE = os.path.join(DL, "names_cache.json")
-GAME_DIR = r"C:\Steam\steamapps\common\Red Dead Redemption 2"
+GAME_DIR = os.environ.get("RPF8_GAME_DIR", r"C:\Steam\steamapps\common\Red Dead Redemption 2")
 
 MAGIC = 0x52504638
 PLATFORM_PC = 121  # 'y'
