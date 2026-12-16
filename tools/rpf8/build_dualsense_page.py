@@ -284,15 +284,19 @@ def descriptions():
     for row in ROWS:
         if row["kind"] == "header" or not row["desc"]:
             continue
-        # from TXT_Desc_<id>: ^ = itself, ^.^ = PAN_Desc, ^.^.^ = PAN_Page
-        focused = ('<Item><MemberName>Visible</MemberName><Setup><Path>^.^.^.SV_List.%s.focusable.Focused'
+        # from TXT_Desc_<id>: ^ = itself, ^.^ = PAN_Desc_<i>, ^.^.^ = PAN_Desc, ^.^.^.^ = PAN_Page
+        focused = ('<Item><MemberName>Visible</MemberName><Setup><Path>^.^.^.^.SV_List.%s.focusable.Focused'
                    '</Path><PathType>PATH_LOCAL</PathType></Setup></Item>' % row_path(row))
         kids.append(text_item("TXT_Desc_" + row["id"], "PAUSE_TEXT_BODY", ("label", settings.desc_key(row)),
                               layout("HALIGN_STRETCH", "VALIGN_TOP"), focused,
                               '<IsRichText value="true"/><AutoSize>NONE</AutoSize><Visible value="false"/>'))
+    panels = []
+    for i in range(0, len(kids), 32):
+        panels.append('<Item type="UIPanel"><Name>PAN_Desc_%d</Name>%s<Children>%s</Children></Item>'
+                      % (i // 32, layout("HALIGN_STRETCH", "VALIGN_STRETCH"), "".join(kids[i:i + 32])))
     return ('<Item type="UIPanel"><Name>PAN_Desc</Name>%s<Visible value="false"/>%s<Children>%s</Children></Item>'
             % (at(LEFT_X, TOP_RULE_Y + 16, LEFT_W, BOTTOM_RULE_Y - TOP_RULE_Y - 32), visible_when_ready(),
-               "".join(kids)))
+               "".join(panels)))
 
 
 def rows_list():

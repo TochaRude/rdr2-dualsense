@@ -576,6 +576,12 @@ def rebuild_archive(arc, replacements, additions=None):
         while len(out) < data_start:
             out.append(0)
 
+    if not additions and len(replacements) == 1:
+        only_idx = next(iter(replacements))
+        only_e = arc.entries[only_idx]
+        if only_e.offset + only_e.disk_size == body_end:
+            del out[only_e.offset:]
+
     for idx, data in sorted(replacements.items()):
         compress = None
         if isinstance(data, tuple):

@@ -61,13 +61,14 @@ void create_store(double now) {
     p.root = root;
     p.rows.clear();
     if (!p.root) return;
+    int failed_containers = 0, failed_arrays = 0;
     for (const MenuEntry& e : SettingsMenu::entries()) {
         if (e.kind == MenuEntry::Header) continue;
         // the data context of the row's stepper: value (two-way), prompt, enabled, visible, and
         //   levels  (our percent stepper = the game's list_item_int_stepper): minimum, maximum, step
         //   others  (list_item_option_stepper): options = text labels, value = index
         Hash h = DATABINDING_ADD_DATA_CONTAINER(p.root, e.id);
-        if (!h) continue;
+        if (!h) { ++failed_containers; continue; }
         int v = SettingsMenu::page_value(e, config());
         if (e.kind == MenuEntry::Number) {
             DATABINDING_ADD_DATA_INT(h, "minimum", 0);
@@ -78,6 +79,8 @@ void create_store(double now) {
             if (options) {
                 for (const std::string& label : SettingsMenu::option_labels(e))
                     DATABINDING_INSERT_HASH_TO_ARRAY(options, joaat(label.c_str()), -1);
+            } else {
+                ++failed_arrays;
             }
         }
         DATABINDING_ADD_DATA_INT(h, "value", v);
@@ -85,6 +88,10 @@ void create_store(double now) {
         DATABINDING_ADD_DATA_BOOL(h, "enabled", true);
         DATABINDING_ADD_DATA_BOOL(h, "visible", true);
         p.rows.push_back({&e, h, v});
+    }
+    if (failed_containers || failed_arrays) {
+        LOGW("settings page: databinding allocation incomplete (containers failed: %d, hash arrays failed: %d)",
+             failed_containers, failed_arrays);
     }
     // the "DualSense" row in Settings > Controls shows only while this is 1 (controls.ymt,
     // uiConditionCheckGenericDatastoreInt) - i.e. once the page has its values (not on the title screen)
